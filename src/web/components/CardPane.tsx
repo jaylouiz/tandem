@@ -307,7 +307,7 @@ export function CardPane({ cardKey, mode, onClose }: { cardKey: string; mode: "s
             {card.awaitingPickup && (
               <div className="sheet-line" data-testid="awaiting-pickup">
                 <ActDot state="queued" />
-                <span>
+                <span className="sheet-line-text">
                   <b>Feedback given, awaiting pickup.</b> <span className="muted">{askOf(card, "pickup")}.</span>
                 </span>
               </div>
