@@ -3,7 +3,7 @@
 // classes (`menu`, `menu-item` in styles.css). While it is open it is a layer of its own, like a dialog: the window key table stays out.
 // An item shows the single key that runs it with the menu closed (`keys`); `onKey` lets that same key run it while the menu is open.
 import { Menu as Base } from "@base-ui/react/menu";
-import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { layer } from "./Dialog.tsx";
 
 const Tick = () => (
@@ -28,10 +28,28 @@ export interface MenuProps {
 
 export function Menu({ label, trigger, onKey, testId, children }: MenuProps) {
   const [open, setOpen] = useState(false);
+  const keyRef = useRef(onKey);
+  keyRef.current = onKey;
   useEffect(() => {
     if (!open) return;
     layer.enter();
-    return layer.leave;
+    // The keys of an open menu are heard on the document, not on the popup: while the menu is open the window key table is out, so a key that
+    // reached the document with focus not (yet or any more) in the popup (the library moves it in a few ms after the items show, #35) ran nothing
+    // and left the menu open (#26). Capture, so the library's own typeahead never sees a key that ran an item.
+    const onDown = (e: KeyboardEvent) => {
+      layer.mark(e);
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      if (e.repeat || (at?.closest("input, textarea, [contenteditable]") && !at.closest(".menu"))) return; // a held key runs an item once; a field outside keeps its letters
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || !keyRef.current?.(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener("keydown", onDown, true);
+    return () => {
+      document.removeEventListener("keydown", onDown, true);
+      layer.leave();
+    };
   }, [open]);
   return (
     <Base.Root open={open} onOpenChange={setOpen}>
@@ -42,13 +60,6 @@ export function Menu({ label, trigger, onKey, testId, children }: MenuProps) {
             className="menu"
             aria-label={label}
             data-testid={testId}
-            onKeyDownCapture={(e) => {
-              layer.mark(e.nativeEvent);
-              if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || !onKey?.(e.key)) return;
-              e.preventDefault();
-              e.stopPropagation();
-              setOpen(false);
-            }}
           >
             <CloseCtx.Provider value={() => setOpen(false)}>{children}</CloseCtx.Provider>
           </Base.Popup>
