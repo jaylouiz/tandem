@@ -180,6 +180,10 @@ test("#20: right after an answer the Card says 'just now', never 'now ago'; Feed
   const line = detail(page).getByTestId("awaiting-pickup");
   await expect(line).toHaveText("Feedback given, awaiting pickup. You answered “Decision D1: B”, the run has not resumed.");
   await expect(detail(page).getByTestId("panel-decision")).toHaveCount(0);
+  // the dot sits beside its text, on the first line of it, not on a row of its own (#29)
+  const dot = await line.locator(".act-dot").first().boundingBox();
+  const text = await line.locator(".sheet-line-text").boundingBox();
+  expect(dot && text && dot.y + dot.height / 2 < text.y + 24 && dot.x + dot.width <= text.x + 1).toBe(true);
   await expect(fold(page, "activity").locator(".fold-sum")).toHaveText("Queued · just now"); // the line above says what it waits on: state and age only (J7)
   await expect(detail(page)).not.toContainText("now ago");
   // the answer is in Decided, quoted as written
