@@ -1706,6 +1706,10 @@ button.focus-next:hover { background: var(--bg-hover); }
 .sheet-ask:empty { display: none; }
 .sheet-line { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; flex-wrap: wrap; }
 .sheet-line .spacer { flex: 1; }
+/* a dot with a text that may wrap: the text takes the rest of the row beside the dot, it never pushes the dot onto a row of its own (#29) */
+.sheet-line > .sheet-line-text { flex: 1 1 0; min-width: 0; }
+.sheet-line:has(> .sheet-line-text) { align-items: flex-start; padding-block: 4px; }
+.sheet-line:has(> .sheet-line-text) > .act-dot { margin-top: 6px; }
 .sheet-line code { font-family: var(--mono); font-size: var(--fs-sm); padding: 1px 5px; border-radius: 4px; background: var(--bg-active); }
 .sheet-line .handed { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; outline-offset: 2px; }
 .sheet-line .handed .muted { font-size: var(--fs-sm); }
