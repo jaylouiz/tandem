@@ -38,6 +38,8 @@ export function Menu({ label, trigger, onKey, testId, children }: MenuProps) {
     // and left the menu open (#26). Capture, so the library's own typeahead never sees a key that ran an item.
     const onDown = (e: KeyboardEvent) => {
       layer.mark(e);
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      if (e.repeat || (at?.closest("input, textarea, [contenteditable]") && !at.closest(".menu"))) return; // a held key runs an item once; a field outside keeps its letters
       if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || !keyRef.current?.(e.key)) return;
       e.preventDefault();
       e.stopPropagation();
