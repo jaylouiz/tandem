@@ -16,6 +16,7 @@
 | 2026-11-27 | run_3b1436bdaba6 (#33 #35) | 876 / 5300 | 575 / 3954 | 1202 | 2653 | start 57404; no edits; 9 min friction |
 | 2026-11-27 | run_55dc23e83d43 (#32 #39) | - | 604 / 4207 | 1277 | - | start n/a; wf_prep_check added to issue-workflow.sh (W24); 5 min friction |
 | 2026-11-29 | run_3a49c398edcb (#26 #28 #41 #40 #31 #29, 3 PRs) | - | 604 / 4207 | 1285 | - | start n/a; no edits; 25 min friction (gate flakes) |
+| 2026-11-29 | run_0b448148015c (#48 #50, 1 PR #51) | - | 604 / 4207 | 1325 | - | start 54401; 25 min friction; repeat-the-file hint added |
 
 ## Watch list
 | id | root cause | kind | target | seen | last | status |
@@ -45,4 +46,5 @@
 | W23 | guard.sh loads the session cwd's project check for `gh pr create -R <other repo>`; Playwright MCP needs Chrome; merge-pr.sh prep/after only for the session's repo | tool-failure | orchestrate-gh-issues (agent-workflow) | 1 | run_ee1bf230eab9 | watching: user step, inbox issue in agent-workflow |
 | W24 | merge-pr.sh prep says ready for an up-to-date pushed head without wf_verify; lead ran one E2E file only | missing-instruction | agent-workflow bin/merge-pr.sh | 2 | run_55dc23e83d43 | fixed 2026-11-27 .claude/issue-workflow.sh wf_prep_check (full verify unless prep just verified the head; seen again run_55dc23e83d43, PR #42 merged on 6 specs, full suite green after): expect prep to run npm verify for every PR; agent-workflow#48 still open for the general fix |
 | W25 | reviewer brief told it to edit the issue's E2E-at-risk line; auto mode denies issue edits (ownership is the PR body) | wrong-instruction | coordinator review brief | 1 | run_55dc23e83d43 | watching: brief puts missing specs in the Review section |
-| W26 | merge gate (full verify under parallel load) red 4 of 7 prep runs on load-only E2E flakes, all pass isolated; ~25 min | escaped | e2e/, gate worker count | 1 | run_3a49c398edcb | watching: tandem#48 and #50 filed; if seen again, act on the gate's worker count (mechanism) |
+| W26 | merge gate (full verify under parallel load) red 4 of 7 prep runs on load-only E2E flakes, all pass isolated; ~25 min | escaped | e2e/, gate worker count | 1 | run_3a49c398edcb | fixed 2026-11-29 PR #51 (races fixed, gate keeps failed E2E output, issue-workflow.md Verification): expect no load-only flake rediscovery; run_0b448148015c prep green first run |
+| W27 | a race passed `-g` on the test but failed when the whole spec was repeated (10 min+); output dir design took 3 review rounds | rediscovery | issue-workflow.md Verification | 1 | run_0b448148015c | fixed 2026-11-29 issue-workflow.md repeat-run line (repeat the file when -g stays green): expect no long hunt |
