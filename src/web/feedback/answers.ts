@@ -19,7 +19,7 @@ export const direct: SendVia = (_card, _feedback, run) => run();
 /** Send `f` through the one write path (`giveFeedback`: optimistic patch, rollback, the failure on the Card); the draft goes once it went through. */
 function sendFeedback(card: Card, f: Feedback | null, push: boolean, dKey: string, via: SendVia): Promise<boolean> {
   if (!f || !canSend(f)) return Promise.resolve(false);
-  const patch = f.action === "pr" && f.body.verdict === "hold" ? { ...DONE, onHold: true } : DONE;
+  const patch = f.action === "pr" && f.body.verdict === "hold" ? { ...DONE, mergeHeld: true } : DONE;
   return via(card, f, async () => {
     const sent = await giveFeedback(card, f.action, { ...f.body, push }, patch, { cover: via !== direct });
     if (sent) useStore.getState().clearDraft(dKey);

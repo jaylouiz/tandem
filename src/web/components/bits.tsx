@@ -66,6 +66,7 @@ export function CardChips({ card }: { card: Card }) {
       {card.priority && <span className="chip">P{card.priority}</span>}
       {card.fog && <span className="chip accent">Needs wayfinder</span>}
       {card.onHold && <span className="chip danger">On hold</span>}
+      {card.mergeHeld && <span className="chip">Merge held</span>}
       {next && <span className="chip">Next: {next}</span>}
       {card.pullRequest?.state === "open" && <span className="chip ok">PR #{card.pullRequest.number}</span>}
     </>

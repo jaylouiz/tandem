@@ -63,7 +63,7 @@ function PaletteBody() {
           : {
               targets: targets.length,
               moves: cfg ? MOVE_ENTRIES.filter((e) => moveBlocked(e.to, targets, cfg, moveStep) === null) : [],
-              entries: TRIAGE_ENTRIES.filter((e) => applicable(e.action, targets)),
+              entries: TRIAGE_ENTRIES.filter((e) => applicable(e.action, targets, cfg)),
               seen: unseenLooks(targets).length > 0,
               unseen: seenLooks(targets).length > 0,
             },

@@ -31,7 +31,7 @@ export interface WorkflowConfig {
   startedStatuses: string[];
   /** the status a handed Card goes back to when it is re-steered or its Push did not arrive (a status cannot be cleared) */
   unhandedStatus: string;
-  /** labels that put a Card on hold: `on-hold` (no stage starts, no merge) and the workflow's merge holds (docs/contract.md "Labels") */
+  /** the hold labels: `holdLabel` (On hold: no stage starts, no merge) and the workflow's merge holds (Merge held: only the merge waits; docs/contract.md "Labels") */
   holdLabels: string[];
   /** the hold label Tandem itself sets and clears (the others belong to the workflow) */
   holdLabel: string;

@@ -111,7 +111,7 @@ describe("feedback", () => {
     await post("/api/cards/acme/app/106/pr", { verdict: "hold", requestId: "D1", text: "wait for release" });
     const c = await card(106);
     expect(c.labels).toContain("do-not-merge");
-    expect(c.onHold).toBe(true);
+    expect(c).toMatchObject({ mergeHeld: true, onHold: false }); // a merge hold, not On hold (#41)
   });
 
   it("marks a Look Seen and captures an idea into the Inbox", async () => {

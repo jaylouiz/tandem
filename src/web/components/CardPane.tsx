@@ -141,6 +141,7 @@ function Decided({ card, rounds, roundWaits, src, signal, keys }: { card: Card; 
 
 /** The one action of a Backlog Card nobody waits on: hand it to the coordinator with its Next step. Once handed (the issue's status says so, #18), it says so in place. */
 function HandRow({ card }: { card: Card }) {
+  const cfg = useStore((s) => s.board?.workflow);
   const isHanded = !!card.handed;
   const handedRef = useRef<HTMLSpanElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -172,7 +173,7 @@ function HandRow({ card }: { card: Card }) {
             refocus.current = true;
             void runTriage(TRIAGE_ENTRIES.find((e) => e.id === "hand")!, [card]);
           }}
-          why={actionBlocked({ kind: "hand" }, [card])}
+          why={actionBlocked({ kind: "hand" }, [card], cfg)}
         >
           Hand to agent <kbd>a</kbd>
         </Btn>
@@ -269,6 +270,7 @@ export function CardPane({ cardKey, mode, onClose }: { cardKey: string; mode: "s
             <RepoTag repo={card.repo} number={card.number} />
             <PhaseTrack phase={card.phase} />
             {card.onHold && <span className="chip danger">On hold</span>}
+            {card.mergeHeld && <span className="chip">Merge held</span>}
             {card.fog && <span className="chip accent">Needs wayfinder</span>}
             {card.pullRequest?.state === "open" && (
               <a className="chip ok" href={card.pullRequest.url} target="_blank" rel="noreferrer" title="Open the pull request on GitHub">

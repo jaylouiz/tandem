@@ -25,6 +25,15 @@ export function phaseOf(issue: RawIssue, pr: RawPullRequest | null, cfg: Workflo
   return cfg.phaseRules.find((r) => matches(issue, pr, r.when))?.phase ?? "Inbox";
 }
 
+/**
+ * The two holds (agent-workflow docs/contract.md, "Labels"): `onHold` is the Board's hold label (`on-hold`: no stage starts, no merge),
+ * `mergeHeld` any other of `holdLabels` (the workflow's merge holds: the merge waits, stages still start). On hold says only that.
+ */
+export function holdsOf(labels: string[], cfg: Pick<WorkflowConfig, "holdLabel" | "holdLabels">): { onHold: boolean; mergeHeld: boolean } {
+  const onHold = labels.includes(cfg.holdLabel);
+  return { onHold, mergeHeld: !onHold && cfg.holdLabels.some((l) => l !== cfg.holdLabel && labels.includes(l)) };
+}
+
 /** Handed to an agent and not started yet: only while it can still be true (open, Backlog, not on hold). The Phase takes over once work starts. */
 export const handedOf = (c: { state: "open" | "closed"; status: string | null; phase: Phase; onHold: boolean }, cfg: WorkflowConfig) =>
   c.state === "open" && c.phase === "Backlog" && !c.onHold && c.status === cfg.handedStatus;
@@ -79,7 +88,7 @@ export function buildCard(issue: RawIssue, cfg: WorkflowConfig, seenAt: string |
 
   const wentThroughDesign = digest.rounds.length > 0 || /^## UX decision/m.test(issue.body);
   const status = issue.status ?? null;
-  const onHold = cfg.holdLabels.some(has);
+  const { onHold, mergeHeld } = holdsOf(issue.labels, cfg);
   const needsLook = phase === "Done" && (wentThroughDesign || cfg.lookLabels.some(has));
 
   return {
@@ -96,6 +105,7 @@ export function buildCard(issue: RawIssue, cfg: WorkflowConfig, seenAt: string |
     phase,
     nextStep: nextStepOf(issue.labels, cfg),
     onHold,
+    mergeHeld,
     priority: priorityOf(issue.labels, cfg),
     fog: has(cfg.fogLabel),
     createdAt: issue.createdAt,

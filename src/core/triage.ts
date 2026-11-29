@@ -1,6 +1,6 @@
 // Triage actions on Cards (brief jobs 7 and 8). Pure: which labels an action writes, which Cards it applies to,
 // and how a Card looks right after the write (optimistic). The UI (buttons, keys, palette, bulk) only calls this.
-import { handedOf, phaseOf, nextStepOf, priorityOf } from "./card.ts";
+import { handedOf, holdsOf, phaseOf, nextStepOf, priorityOf } from "./card.ts";
 import { DEFAULT_WORKFLOW, type WorkflowConfig } from "./config.ts";
 import { NO_RUN, type Card, type NextStep, type RawIssue } from "./types.ts";
 
@@ -100,7 +100,7 @@ export function relabel(card: Card, change: LabelChange, cfg: WorkflowConfig): P
   const status = change.status ?? card.status;
   const stub = { state: card.state, stateReason: null, labels, status } as RawIssue;
   const phase = phaseOf(stub, card.pullRequest, cfg);
-  const onHold = cfg.holdLabels.some((l) => labels.includes(l));
+  const { onHold, mergeHeld } = holdsOf(labels, cfg);
   return {
     labels,
     status,
@@ -108,6 +108,7 @@ export function relabel(card: Card, change: LabelChange, cfg: WorkflowConfig): P
     phase,
     nextStep: nextStepOf(labels, cfg),
     onHold,
+    mergeHeld,
     priority: priorityOf(labels, cfg),
     fog: labels.includes(cfg.fogLabel),
   };
