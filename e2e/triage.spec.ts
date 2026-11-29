@@ -20,7 +20,7 @@ test("keyboard: set a Next step moves an Inbox Card to the Backlog, h holds it",
   await expect(page.locator(".toast", { hasText: "Held · app#101" })).toBeVisible(); // the toast names the outcome (#46)
   await page.getByTestId("detail").getByTestId("more").click();
   await expect(page.getByTestId("more-menu").getByRole("menuitem", { name: /Release hold/ })).toBeVisible();
-  await expect(page.getByTestId("more-menu")).toBeFocused(); await page.keyboard.press("h"); // the key on the item runs it, also with the menu open; its keys are the popup's: the library moves the focus in a few ms after the items show, a key before that goes to the button (#35)
+  await page.keyboard.press("h"); // the key on the item runs it, also with the menu open and whatever has the focus: the menu hears its keys on the document, so a key before the library moves the focus in (a few ms, long under load) is not lost (#26, #35)
   await expect(page.getByTestId("more-menu")).toHaveCount(0);
   await expect(card(page, 101)).not.toContainText("On hold");
   await expect(page.locator(".toast", { hasText: "Released · app#101" })).toBeVisible();
