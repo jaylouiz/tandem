@@ -522,7 +522,7 @@ test("in Focus the Selection, tab and triage keys leave the Card behind the ask 
   await expect(focus(page)).toHaveCount(0);
 });
 
-test("the drawer behind e shows the Card's sheet without the ask: Issue, Decided and Activity; Esc closes it first, then the note, then the overview", async ({ page }) => {
+test("the drawer behind i shows the Card's sheet without the ask: Issue, Decided and Activity; Esc closes it first, then the note, then the overview", async ({ page }) => {
   await start(page);
   await row(page, 127).click(); // carries new agent decisions
   const line = page.getByTestId("decisions-line");
