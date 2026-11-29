@@ -75,7 +75,9 @@ test("challenge from Decided on a Card that also waits: the digits stay the ask'
   // may already be through (then ⌘↵ rightly sends the picked answer of the ask, #48). Registered before goto (profile, Verification)
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
+  let holding = 0; // counted at the route: a route that stops matching fails the test instead of bringing the race back
   await page.route("**/api/cards/acme/app/127/challenge", async (r) => {
+    holding++;
     await held;
     await r.continue();
   });
@@ -90,7 +92,7 @@ test("challenge from Decided on a Card that also waits: the digits stay the ask'
   await panel.getByRole("button", { name: /Challenge D4/ }).click();
   await panel.locator("textarea").fill("Cap at 10 minutes");
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect.poll(() => sent.length, { message: "the first ⌘↵ sends the challenge" }).toBe(1);
+  await expect.poll(() => holding, { message: "the first ⌘↵ sends the challenge, and it is held" }).toBe(1);
   await page.keyboard.press("ControlOrMeta+Enter"); // a second one while it is written sends nothing: not the challenge again, not the ask
   release();
   await expect(toast(page, "Feedback given")).toBeVisible();

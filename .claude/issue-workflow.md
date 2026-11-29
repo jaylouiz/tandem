@@ -81,7 +81,7 @@ none
 
 - gate command: `npm run verify` (typecheck, vitest, build, Playwright E2E on the built app with demo data)
 - E2E port: `E2E_PORT=<port> npm run e2e`; output outside the worktree: `E2E_OUT=<scratchpad>/e2e`
-- a red gate's evidence: `wf_verify` writes the E2E output to `<git common dir>/agent-ledgers/e2e-out/<branch, / as __>` (`error-context.md` per failed test; the last red run moves to `<dir>.prev` when the next starts); read it before rerunning a load-only flake (#50)
+- a red gate's evidence: `wf_verify` writes the E2E output to `<git common dir>/agent-ledgers/e2e-out/<branch, / as ~>` (`error-context.md` per failed test; the last red run moves to `<dir>~prev` when the next starts); read it before rerunning a load-only flake (#50)
 - repeat-run command: `E2E_PORT=<port> npx playwright test <spec> -g "<test>" --repeat-each=<n> --retries=0 --workers=1` (10 runs for a new timing test, 30 for a flake proof)
 - unit tests next to the code (`*.test.ts`); E2E in `e2e/`
 - E2E shares one fixture server, reset before every test (`e2e/fixtures.ts` auto-fixture → `POST /api/fixture/reset`, fixture mode only): specs import `test`/`expect` from `./fixtures.ts` (`npm run check:e2e-reset`), start from boot-state demo data and may change any Card; new demo Cards go in `src/core/fixtures.ts` (numbers are unit-tested unique); `--repeat-each` is safe on any test with `--workers=1` only (several workers reset the one server under each other: every test that writes fails at random)
