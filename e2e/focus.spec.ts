@@ -446,7 +446,7 @@ test("coming back: the start says what is new since Focus was last left and list
   // Focus was last left five hours ago: the PR approvals (2h) and the newest decision (3h) came after, the rest waited before
   await page.evaluate(() => localStorage.setItem("tandem.focus.left", new Date(Date.now() - 5 * 3_600_000).toISOString()));
   await page.keyboard.press("f");
-  await expect(overview(page).getByRole("heading", { level: 1 })).toHaveText(/^\d+ new since \d\d:\d\d$/);
+  await expect(overview(page).getByRole("heading", { level: 1 })).toHaveText(/^\d+ new since (\d{1,2} [A-Z][a-z]{2,4}\.? )?\d\d:\d\d$/); // five hours ago is yesterday before 05:00 local, and `clock` then adds the date (#28)
   const fresh = overview(page).getByRole("list", { name: "New" });
   const older = overview(page).getByRole("list", { name: "Still waiting" });
   await expect(fresh.locator('button[data-card="acme/app#106"]')).toBeVisible();
