@@ -102,8 +102,6 @@ export function paletteActions(c: ActionCtx): PaletteAction[] {
     add({ id: "open", group: "Card", label: "Open on GitHub", ...(cards ? { binding: "open" } : {}), run: () => void window.open(card.url, "_blank") });
     add({ id: "close-card", group: "Card", label: "Close the Card", binding: "escape", keys: "esc", run: () => s().select(null) });
     if (c.shots) add({ id: "shots", group: "Card", label: "Open screenshots of this Card", run: () => s().requestShots(card.key, c.shots!) });
-    if (card.fog)
-      add({ id: "copy-wayfinder", group: "Card", label: `Copy /wayfinder ${card.number}`, run: () => void navigator.clipboard?.writeText(`/wayfinder ${card.number}`) });
     if (c.startable) add({ id: "start-coordinator", group: "Card", label: "Start coordinator", search: "feedback pickup", run: () => void startCoordinator([card]) });
     if (c.failed) add({ id: "dismiss-failure", group: "Card", label: "Dismiss the Not sent message", run: () => s().clearFailure(card.key) });
   }

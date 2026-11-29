@@ -1,6 +1,6 @@
 // Triage actions on Cards (brief jobs 7 and 8). Pure: which labels an action writes, which Cards it applies to,
 // and how a Card looks right after the write (optimistic). The UI (buttons, keys, palette, bulk) only calls this.
-import { handedOf, phaseOf, nextStepOf, priorityOf } from "./card.ts";
+import { handedOf, holdsOf, phaseOf, nextStepOf, priorityOf } from "./card.ts";
 import { DEFAULT_WORKFLOW, type WorkflowConfig } from "./config.ts";
 import { NO_RUN, type Card, type NextStep, type RawIssue } from "./types.ts";
 
@@ -30,10 +30,11 @@ const unhand = (card: Card, change: LabelChange, cfg: WorkflowConfig): LabelChan
 export function skipReason(action: TriageAction, card: Card, cfg: Pick<WorkflowConfig, "holdLabel"> = DEFAULT_WORKFLOW): string | null {
   if (card.state === "closed" || card.phase === "Done") return "Done";
   if (action.kind === "hold") return null;
-  if (action.kind === "fog") return card.phase === "Inbox" ? null : card.phase;
+  // the mark is set in the Inbox; it is cleared wherever it is (the workflow's fog keeps the lane label: such a Card sits in Backlog)
+  if (action.kind === "fog") return card.phase === "Inbox" || card.fog ? null : card.phase;
   if (card.phase !== "Inbox" && card.phase !== "Backlog") return card.phase;
   if (action.kind === "hand") {
-    if (card.fog) return "needs wayfinder";
+    if (card.fog) return "needs direction";
     // no stage starts on an on-hold issue: the workflow would refuse the start this hand-over pushes. The merge holds do not stop one
     if (card.labels.includes(cfg.holdLabel)) return "on hold";
     if (!card.nextStep) return "no Next step";
@@ -100,7 +101,7 @@ export function relabel(card: Card, change: LabelChange, cfg: WorkflowConfig): P
   const status = change.status ?? card.status;
   const stub = { state: card.state, stateReason: null, labels, status } as RawIssue;
   const phase = phaseOf(stub, card.pullRequest, cfg);
-  const onHold = cfg.holdLabels.some((l) => labels.includes(l));
+  const { onHold, mergeHeld } = holdsOf(labels, cfg);
   return {
     labels,
     status,
@@ -108,6 +109,7 @@ export function relabel(card: Card, change: LabelChange, cfg: WorkflowConfig): P
     phase,
     nextStep: nextStepOf(labels, cfg),
     onHold,
+    mergeHeld,
     priority: priorityOf(labels, cfg),
     fog: labels.includes(cfg.fogLabel),
   };
@@ -146,7 +148,7 @@ export function planMove(cards: Card[], to: MoveTarget, cfg: WorkflowConfig, ste
       plan.skipped.push({ card, reason: card.state === "closed" ? "Done" : card.phase });
     } else if (to === "Backlog") {
       if (card.fog) {
-        plan.skipped.push({ card, reason: "needs wayfinder" });
+        plan.skipped.push({ card, reason: "needs direction" });
         continue;
       }
       const s = step ?? card.nextStep ?? DEFAULT_MOVE_STEP;

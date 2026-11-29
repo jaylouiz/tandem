@@ -168,7 +168,10 @@ export interface Card {
   handed: boolean;
   phase: Phase;
   nextStep: NextStep | null;
+  /** carries the Board's hold label (`on-hold`): no stage starts on it and it is not merged */
   onHold: boolean;
+  /** carries one of the workflow's merge holds (`on-hold-after-spec`, `do-not-merge`) and not the hold label: only the merge waits */
+  mergeHeld: boolean;
   /** 1 (highest) to 3 from a `priority:<n>` label, or null */
   priority: number | null;
   /** carries the fog label (the direction is open, the developer sets it): no Next step until it is cleared */

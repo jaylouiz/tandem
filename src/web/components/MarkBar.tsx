@@ -55,7 +55,7 @@ export function MarkBar() {
       )}
       {(show(backlogWhy) || show(inboxWhy)) && <span className="sel-sep" aria-hidden />}
       {(["hold", "hand"] as const).map((id) => {
-        const why = actionBlocked(entry(id).action, targets);
+        const why = actionBlocked(entry(id).action, targets, cfg);
         if (!show(why)) return null;
         return (
           <Btn key={id} className="btn ghost" why={why} title={entry(id).label} onClick={() => void runTriage(entry(id))}>

@@ -60,6 +60,10 @@ describe("classifyActivity", () => {
     expect(classifyActivity(idle(base, { updatedAt: old, awaitingPickup: true }), undefined, now, cfg)?.state).toBe("queued");
     expect(classifyActivity(idle(base, { updatedAt: old, onHold: true }), undefined, now, cfg)?.state).toBe("hold");
   });
+  it("a merge hold is not On hold: the Card keeps its activity state (#41)", () => {
+    expect(classifyActivity(idle(base, { updatedAt: hoursAgo(1), mergeHeld: true }), undefined, now, cfg)?.state).toBe("working");
+    expect(classifyActivity(idle(base, { updatedAt: hoursAgo(30), mergeHeld: true }), undefined, now, cfg)?.state).toBe("stuck");
+  });
   it("honours a configured threshold", () => {
     expect(classifyActivity({ ...base, updatedAt: hoursAgo(2) }, undefined, now, { stuckAfterHours: 1 })?.state).toBe("stuck");
   });

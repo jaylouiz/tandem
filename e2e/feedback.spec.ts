@@ -151,6 +151,25 @@ test("#51: a click on Approve, Hold or Send back only picks; Send writes once", 
   expect(sent[0]).toContain("send-back");
 });
 
+test("Hold merge leaves the Card Merge held, not On hold: only the merge waits (tandem#41)", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  await row(page, 177).click();
+  const pr = page.getByTestId("panel-pr-approval");
+  await pr.getByRole("button", { name: /Hold/ }).click();
+  await pr.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(toast(page, "Feedback given")).toBeVisible();
+  await board(page);
+  await expect(row(page, 177)).toContainText("Merge held");
+  await expect(row(page, 177)).not.toContainText("On hold");
+  await row(page, 177).click();
+  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Merge held" })).toBeVisible();
+  await expect(detail(page).locator(".sheet-top .chip", { hasText: "On hold" })).toHaveCount(0);
+  // the Card can still be held: Hold Card is the Board's own label, the merge hold is the workflow's
+  await detail(page).getByTestId("more").click();
+  await expect(page.getByTestId("more-menu").getByRole("menuitem", { name: /Hold Card/ })).toBeEnabled();
+});
+
 test("#51: Accept all picks and Send writes, in Decided", async ({ page }) => {
   const sent: string[] = [];
   page.on("request", (r) => r.method() === "POST" && r.url().endsWith("/174/accept") && sent.push(r.url()));

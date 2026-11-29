@@ -241,3 +241,20 @@ describe("toast copy names the outcome (#46)", () => {
     expect(entry("hold").label).toBe("Hold Card / Release hold");
   });
 });
+
+describe("buttons and palette read the Board's hold label (#41)", () => {
+  const custom = { ...DEFAULT_WORKFLOW, holdLabel: "parked", holdLabels: ["parked"] };
+  const parked = { ...mk("o/r", 9), labels: ["ready", "parked"], onHold: true };
+  const defaultHeld = { ...mk("o/r", 10), labels: ["ready", "on-hold"] };
+  it("blocks Hand to agent on the custom hold label, as the click would", () => {
+    expect(triage.actionBlocked({ kind: "hand" }, [parked], custom)).toBe("Not applicable: on hold");
+    expect(triage.applicable({ kind: "hand" }, [parked], custom)).toBe(false);
+  });
+  it("lets the default on-hold label pass when the Board names another", () => {
+    expect(triage.actionBlocked({ kind: "hand" }, [defaultHeld], custom)).toBeNull();
+    expect(triage.applicable({ kind: "hand" }, [defaultHeld], custom)).toBe(true);
+  });
+  it("without a Board reads the default's", () => {
+    expect(triage.actionBlocked({ kind: "hand" }, [defaultHeld], undefined)).toBe("Not applicable: on hold");
+  });
+});

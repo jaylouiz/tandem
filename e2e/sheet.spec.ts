@@ -1,4 +1,4 @@
-import { expect, test, toast, type Page } from "./fixtures.ts";
+import { expect, test, toast, WRITE, type Page } from "./fixtures.ts";
 
 // The Card sheet (#17): one page without tabs. One head line (repo and number, the Phase as a track, what is exceptional, More), the title,
 // what the Card asks, then Issue, Decided and Activity as folds that open in place. Also #20 (never "now ago").
@@ -52,7 +52,7 @@ test("the More menu holds Next step (the current one checked), Hold Card and Ope
   await expect(m.getByRole("menuitemradio")).toHaveText(["designd", "specifys", "buildb"]);
   await expect(m.getByRole("menuitemradio", { name: /specify/ })).toHaveAttribute("aria-checked", "true");
   await expect(m.getByRole("menuitemradio", { name: /design/ })).toHaveAttribute("aria-checked", "false");
-  await expect(m.getByRole("menuitem")).toHaveText(["Hold Cardh", "Open on GitHubo"]); // Needs wayfinder is for Inbox Cards
+  await expect(m.getByRole("menuitem")).toHaveText(["Hold Cardh", "Open on GitHubo"]); // Needs direction is for Inbox Cards
   // arrow keys walk it, Esc closes it and gives the button the keyboard back
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
@@ -73,15 +73,35 @@ test("the More menu holds Next step (the current one checked), Hold Card and Ope
   await expect(toast(page, "Next step: design")).toBeVisible();
 });
 
+test("a fog Card that kept its lane label (Backlog) clears its mark with w and in the More menu, as its hint says (tandem#40)", async ({ page }) => {
+  // the workflow's fog (issue-status.sh fog) keeps the lane label: needs-spec + needs-direction is a Backlog Card
+  await page.request.post("/api/cards/acme/app/103/labels", { data: { add: ["needs-direction"], remove: [] }, headers: WRITE });
+  await open(page, 103, "board");
+  await expect(detail(page).getByTestId("fog-hint")).toContainText("then clear the mark w");
+  await more(page).click();
+  await expect(menu(page).getByRole("menuitem", { name: /Clear Needs direction/ })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("w");
+  await expect(toast(page, "Cleared needs direction")).toBeVisible();
+  await expect(detail(page).getByTestId("fog-hint")).toHaveCount(0);
+  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Needs direction" })).toHaveCount(0);
+  // the mark is set in the Inbox only: w on the cleared Backlog Card does not set it again
+  await page.keyboard.press("w");
+  await expect(toast(page, "Not applicable to a Backlog Card")).toBeVisible();
+  await expect(detail(page).getByTestId("fog-hint")).toHaveCount(0);
+});
+
 test("d, s, b, h, w and o work with the menu closed", async ({ page }) => {
   await open(page, 101, "board"); // Inbox
   await expect(menu(page)).toHaveCount(0);
   await page.keyboard.press("w");
-  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Needs wayfinder" })).toBeVisible();
-  await expect(detail(page).getByTestId("fog-hint")).toContainText("Needs wayfinder: run /wayfinder 101 in a terminal");
+  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Needs direction" })).toBeVisible();
+  // no tool named: the direction is the developer's to set (#40)
+  await expect(detail(page).getByTestId("fog-hint")).toHaveText("Needs direction: set it your way, then clear the mark w");
+  await expect(detail(page).getByTestId("fog-hint").getByRole("button")).toHaveCount(0);
   await more(page).click();
-  await expect(menu(page).getByRole("menuitem")).toHaveText(["Hold Cardh", "Clear Needs wayfinderw", "Open on GitHubo"]);
-  await expect(menu(page).getByRole("menuitemradio")).toHaveCount(0); // no Next step while it needs wayfinder
+  await expect(menu(page).getByRole("menuitem")).toHaveText(["Hold Cardh", "Clear Needs directionw", "Open on GitHubo"]);
+  await expect(menu(page).getByRole("menuitemradio")).toHaveCount(0); // no Next step while it needs direction
   await page.keyboard.press("Escape");
   await page.keyboard.press("w");
   await expect(detail(page).getByTestId("fog-hint")).toHaveCount(0);

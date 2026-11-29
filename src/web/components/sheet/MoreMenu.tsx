@@ -1,4 +1,4 @@
-// What is rarely needed on a Card (#17): its Next step, hold, Needs wayfinder, the way to GitHub. Out of the way in one menu; each keeps
+// What is rarely needed on a Card (#17): its Next step, hold, Needs direction, the way to GitHub. Out of the way in one menu; each keeps
 // its key, which works with the menu closed (`keys.ts`) and, through `onKey`, with it open.
 import type { Card } from "../../../core/types.ts";
 import { keyOf } from "../../keys.ts";
@@ -20,11 +20,11 @@ const entry = (id: string) => TRIAGE_ENTRIES.find((e) => e.id === id)!;
 const STEPS = ["design", "specify", "build"] as const;
 
 export function MoreMenu({ card }: { card: Card }) {
-  const hold = useStore((s) => s.board?.workflow.holdLabel ?? "on-hold");
+  const cfg = useStore((s) => s.board?.workflow);
   const open = card.phase !== "Done";
-  const heldByWorkflow = card.onHold && !card.labels.includes(hold);
-  const blocked = (id: string) => actionBlocked(entry(id).action, [card]);
-  const holdWhy = heldByWorkflow ? "On hold through a workflow label. Remove that label on GitHub to release it." : blocked("hold");
+  const blocked = (id: string) => actionBlocked(entry(id).action, [card], cfg);
+  // Hold Card toggles the Board's hold label only; a merge hold (the workflow's) leaves it free to set (#41)
+  const holdWhy = blocked("hold");
   const run = (id: string) => void runTriage(entry(id), [card]);
   // a Card in UX Design or Build takes no Next step: said once under the group's heading, not under each of the three
   const reasons = STEPS.map((s) => blocked(`next-${s}`));
@@ -33,7 +33,8 @@ export function MoreMenu({ card }: { card: Card }) {
   const live: Record<string, () => void> = { [keyOf("open")]: () => void window.open(card.url, "_blank") };
   if (open && !card.fog) for (const s of STEPS) if (!blocked(`next-${s}`)) live[entry(`next-${s}`).key] = () => run(`next-${s}`);
   if (open && !holdWhy) live[entry("hold").key] = () => run("hold");
-  if (open && card.phase === "Inbox") live[entry("fog").key] = () => run("fog");
+  const fogItem = open && (card.phase === "Inbox" || card.fog); // marked in the Inbox, cleared wherever the mark is
+  if (fogItem) live[entry("fog").key] = () => run("fog");
   return (
     <Menu
       label="More actions"
@@ -63,12 +64,12 @@ export function MoreMenu({ card }: { card: Card }) {
       )}
       {open && (
         <MenuItem keys={entry("hold").key} why={holdWhy} onSelect={() => run("hold")} testId="more-hold">
-          {heldByWorkflow ? "On hold" : card.labels.includes(hold) ? "Release hold" : "Hold Card"}
+          {card.onHold ? "Release hold" : "Hold Card"}
         </MenuItem>
       )}
-      {open && card.phase === "Inbox" && (
+      {fogItem && (
         <MenuItem keys={entry("fog").key} onSelect={() => run("fog")} testId="more-fog">
-          {card.fog ? "Clear Needs wayfinder" : "Needs wayfinder"}
+          {card.fog ? "Clear Needs direction" : "Needs direction"}
         </MenuItem>
       )}
       <MenuLink href={card.url} keys={keyOf("open")}>
