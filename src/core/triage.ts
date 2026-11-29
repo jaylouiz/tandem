@@ -30,7 +30,8 @@ const unhand = (card: Card, change: LabelChange, cfg: WorkflowConfig): LabelChan
 export function skipReason(action: TriageAction, card: Card, cfg: Pick<WorkflowConfig, "holdLabel"> = DEFAULT_WORKFLOW): string | null {
   if (card.state === "closed" || card.phase === "Done") return "Done";
   if (action.kind === "hold") return null;
-  if (action.kind === "fog") return card.phase === "Inbox" ? null : card.phase;
+  // the mark is set in the Inbox; it is cleared wherever it is (the workflow's fog keeps the lane label: such a Card sits in Backlog)
+  if (action.kind === "fog") return card.phase === "Inbox" || card.fog ? null : card.phase;
   if (card.phase !== "Inbox" && card.phase !== "Backlog") return card.phase;
   if (action.kind === "hand") {
     if (card.fog) return "needs direction";

@@ -115,9 +115,17 @@ describe("fog (needs direction)", () => {
     expect(planTriage({ kind: "fog" }, [fog(), card(101)], cfg).steps.map((s) => [s.card.number, s.change.add])).toEqual([[101, ["needs-direction"]]]);
     expect(planTriage({ kind: "fog" }, [fog()], cfg).steps[0]!.change.remove).toEqual(["needs-direction"]);
   });
-  it("is not offered past the Inbox", () => {
+  it("marks only in the Inbox, but clears wherever the mark is (a fog Card that kept its lane label sits in Backlog)", () => {
     expect(skipReason({ kind: "fog" }, card(103))).toBe("Backlog");
     expect(skipReason({ kind: "fog" }, card(108))).toBe("Done");
+    const backlogFog = buildCard({ ...demoIssues(now).find((i) => i.number === 103 && i.repo === "acme/app")!, labels: ["needs-spec", "needs-direction"] }, cfg, null);
+    expect(backlogFog).toMatchObject({ phase: "Backlog", fog: true });
+    expect(skipReason({ kind: "fog" }, backlogFog)).toBeNull();
+    expect(planTriage({ kind: "fog" }, [backlogFog], cfg).steps.map((s) => s.change)).toEqual([{ add: [], remove: ["needs-direction"] }]);
+    // with a Backlog Card that has no mark, nothing is marked there: that one is skipped, the marked one is cleared
+    const plan = planTriage({ kind: "fog" }, [backlogFog, card(157)], cfg);
+    expect(plan.skipped.map((s) => [s.card.number, s.reason])).toEqual([[157, "Backlog"]]);
+    expect(plan.steps.map((s) => s.change.remove)).toEqual([["needs-direction"]]);
   });
   it("a Next step clears the marker and the inbox label", () => {
     expect(triageLabels({ kind: "next", step: "specify" }, fog(), cfg)).toEqual({ add: ["needs-spec"], remove: ["inbox", "needs-direction"] });
