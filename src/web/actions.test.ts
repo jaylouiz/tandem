@@ -119,7 +119,6 @@ describe("the palette lists every key binding", () => {
       "show-log",
       "close-card",
       "shots",
-      "copy-wayfinder",
       "start-coordinator",
       "dismiss-failure",
       "choice-1",

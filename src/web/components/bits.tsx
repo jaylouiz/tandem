@@ -64,7 +64,7 @@ export function CardChips({ card }: { card: Card }) {
       {card.waiting && <span className="chip waiting">{WAITING_LABEL[card.waiting.kind]}</span>}
       {card.awaitingPickup && <span className="chip accent">Awaiting pickup</span>}
       {card.priority && <span className="chip">P{card.priority}</span>}
-      {card.fog && <span className="chip accent">Needs wayfinder</span>}
+      {card.fog && <span className="chip accent">Needs direction</span>}
       {card.onHold && <span className="chip danger">On hold</span>}
       {card.mergeHeld && <span className="chip">Merge held</span>}
       {next && <span className="chip">Next: {next}</span>}

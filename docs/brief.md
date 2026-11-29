@@ -39,7 +39,7 @@ The Board shows Cards from the repos the developer opts into, across all of them
 
 | Phase | A Card is here when |
 |---|---|
-| Inbox | labelled `inbox`, or fog that needs `/wayfinder` |
+| Inbox | labelled `inbox`, or fog (`needs-direction`: the developer sets the direction) |
 | Backlog | triaged with a Next step, but no agent or round has started |
 | UX Design | a design round is running or waiting on Feedback |
 | Build | specify, build or review is running, or a PR is open |

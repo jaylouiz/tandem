@@ -70,10 +70,10 @@ test("targets (#49): the set decides: a fog Card cannot go to Backlog, its own c
   await toBoard(page);
   const inbox = page.getByTestId("column-Inbox");
   const backlog = page.getByTestId("column-Backlog");
-  await pickUp(page, 116); // Inbox, needs wayfinder
+  await pickUp(page, 116); // Inbox, needs direction
   await page.mouse.move((await centre(backlog)).x, 400, { steps: 4 });
   await expect(backlog).toHaveAttribute("data-drop", "no");
-  await expect(page.getByTestId("drop-note")).toHaveText("Not applicable: needs wayfinder");
+  await expect(page.getByTestId("drop-note")).toHaveText("Not applicable: needs direction");
   await page.mouse.move((await centre(inbox)).x, 400, { steps: 4 });
   await expect(inbox).toHaveAttribute("data-drop", "no");
   await expect(page.getByTestId("drop-note")).toHaveText("Already in Inbox");

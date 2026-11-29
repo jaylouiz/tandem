@@ -1,6 +1,6 @@
 // The Card sheet (#17): one page, no tabs. One head line (repo and number, the Phase as a track, what is exceptional, More), the title,
 // then what the Card asks (the one raised panel), then Issue, Decided and Activity as folds that open in place. Everything is said once.
-// The rare actions (Next step, hold, Needs wayfinder, GitHub) live in the More menu and keep their keys.
+// The rare actions (Next step, hold, Needs direction, GitHub) live in the More menu and keep their keys.
 import { useEffect, useRef, useState } from "react";
 import { STATE_DEFAULT_TEXT, STATE_LABEL, classifyActivity, parseLog, type Activity } from "../../core/activity.ts";
 import { askOf, hasAskPanel, decidedParts, decidedSummary, decisionState, foldStart, issueSummary, type FoldId } from "../../core/ask.ts";
@@ -182,25 +182,13 @@ function HandRow({ card }: { card: Card }) {
   );
 }
 
-/** A Card that needs wayfinder has no Next step: the one way out is the command, to run in a terminal. */
-function WayfinderLine({ card }: { card: Card }) {
-  const [copied, setCopied] = useState(false);
+/** A Card that needs direction has no Next step: the developer sets the direction their own way (no tool named, #40), then clears the mark. */
+function DirectionLine() {
   return (
     <div className="sheet-line" data-testid="fog-hint">
       <span className="muted">
-        Needs wayfinder: run <code>/wayfinder {card.number}</code> in a terminal
+        Needs direction: set it your way, then clear the mark <kbd>{TRIAGE_ENTRIES.find((e) => e.id === "fog")!.key}</kbd>
       </span>
-      <span className="spacer" />
-      <button
-        className="btn"
-        aria-label={`Copy /wayfinder ${card.number}`}
-        onClick={() => {
-          void navigator.clipboard?.writeText(`/wayfinder ${card.number}`);
-          setCopied(true);
-        }}
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
     </div>
   );
 }
@@ -271,7 +259,7 @@ export function CardPane({ cardKey, mode, onClose }: { cardKey: string; mode: "s
             <PhaseTrack phase={card.phase} />
             {card.onHold && <span className="chip danger">On hold</span>}
             {card.mergeHeld && <span className="chip">Merge held</span>}
-            {card.fog && <span className="chip accent">Needs wayfinder</span>}
+            {card.fog && <span className="chip accent">Needs direction</span>}
             {card.pullRequest?.state === "open" && (
               <a className="chip ok" href={card.pullRequest.url} target="_blank" rel="noreferrer" title="Open the pull request on GitHub">
                 PR #{card.pullRequest.number}
@@ -325,7 +313,7 @@ export function CardPane({ cardKey, mode, onClose }: { cardKey: string; mode: "s
               </div>
             )}
             {card.phase === "Backlog" && !card.waiting && !card.awaitingPickup && !card.fog && <HandRow key={card.key} card={card} />}
-            {card.fog && card.phase !== "Done" && <WayfinderLine key={card.key} card={card} />}
+            {card.fog && card.phase !== "Done" && <DirectionLine />}
           </div>
         )}
         <div className="folds">

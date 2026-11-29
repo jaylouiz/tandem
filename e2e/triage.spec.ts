@@ -97,23 +97,25 @@ test("fog: w marks an Inbox Card, which stays in Inbox with no Next step; a Next
   await toBoard(page);
   await card(page, 111).click();
   await page.keyboard.press("w");
-  await expect(card(page, 111)).toContainText("Needs wayfinder");
+  await expect(card(page, 111)).toContainText("Needs direction");
   await expect(card(page, 111)).not.toContainText("Next:");
   await expect(page.getByTestId("column-Inbox")).toContainText("Fog candidate: sync conflicts");
   const detail = page.getByTestId("detail");
-  await expect(detail.getByTestId("fog-hint")).toContainText("/wayfinder 111");
+  await expect(detail.getByTestId("fog-hint")).toContainText("Needs direction");
+  await expect(detail.getByTestId("fog-hint")).not.toContainText("/wayfinder");
   await expect(detail.getByRole("button", { name: /^specify/ })).toHaveCount(0);
   await expect(detail.getByRole("button", { name: /Hand to agent/ })).toHaveCount(0);
   await page.keyboard.press("s");
-  await expect(card(page, 111)).not.toContainText("Needs wayfinder");
+  await expect(card(page, 111)).not.toContainText("Needs direction");
   await expect(page.getByTestId("column-Backlog")).toContainText("Fog candidate: sync conflicts");
   await expect(card(page, 111)).toContainText("Next: specify");
 });
 
-test("fog Cards show the wayfinder command and are not handed to agents", async ({ page }) => {
+test("fog Cards say they need direction, name no tool, and are not handed to agents", async ({ page }) => {
   await toBoard(page);
   await card(page, 116).click();
-  await expect(page.getByTestId("fog-hint")).toContainText("/wayfinder 116");
+  await expect(page.getByTestId("fog-hint")).toContainText("Needs direction");
+  await expect(page.getByTestId("fog-hint")).not.toContainText("wayfinder");
   await page.keyboard.press("a");
   await expect(toast(page, "Not applicable")).toBeVisible();
 });

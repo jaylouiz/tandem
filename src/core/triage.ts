@@ -33,7 +33,7 @@ export function skipReason(action: TriageAction, card: Card, cfg: Pick<WorkflowC
   if (action.kind === "fog") return card.phase === "Inbox" ? null : card.phase;
   if (card.phase !== "Inbox" && card.phase !== "Backlog") return card.phase;
   if (action.kind === "hand") {
-    if (card.fog) return "needs wayfinder";
+    if (card.fog) return "needs direction";
     // no stage starts on an on-hold issue: the workflow would refuse the start this hand-over pushes. The merge holds do not stop one
     if (card.labels.includes(cfg.holdLabel)) return "on hold";
     if (!card.nextStep) return "no Next step";
@@ -147,7 +147,7 @@ export function planMove(cards: Card[], to: MoveTarget, cfg: WorkflowConfig, ste
       plan.skipped.push({ card, reason: card.state === "closed" ? "Done" : card.phase });
     } else if (to === "Backlog") {
       if (card.fog) {
-        plan.skipped.push({ card, reason: "needs wayfinder" });
+        plan.skipped.push({ card, reason: "needs direction" });
         continue;
       }
       const s = step ?? card.nextStep ?? DEFAULT_MOVE_STEP;

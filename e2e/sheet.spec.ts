@@ -52,7 +52,7 @@ test("the More menu holds Next step (the current one checked), Hold Card and Ope
   await expect(m.getByRole("menuitemradio")).toHaveText(["designd", "specifys", "buildb"]);
   await expect(m.getByRole("menuitemradio", { name: /specify/ })).toHaveAttribute("aria-checked", "true");
   await expect(m.getByRole("menuitemradio", { name: /design/ })).toHaveAttribute("aria-checked", "false");
-  await expect(m.getByRole("menuitem")).toHaveText(["Hold Cardh", "Open on GitHubo"]); // Needs wayfinder is for Inbox Cards
+  await expect(m.getByRole("menuitem")).toHaveText(["Hold Cardh", "Open on GitHubo"]); // Needs direction is for Inbox Cards
   // arrow keys walk it, Esc closes it and gives the button the keyboard back
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
@@ -77,11 +77,13 @@ test("d, s, b, h, w and o work with the menu closed", async ({ page }) => {
   await open(page, 101, "board"); // Inbox
   await expect(menu(page)).toHaveCount(0);
   await page.keyboard.press("w");
-  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Needs wayfinder" })).toBeVisible();
-  await expect(detail(page).getByTestId("fog-hint")).toContainText("Needs wayfinder: run /wayfinder 101 in a terminal");
+  await expect(detail(page).locator(".sheet-top .chip", { hasText: "Needs direction" })).toBeVisible();
+  // no tool named: the direction is the developer's to set (#40)
+  await expect(detail(page).getByTestId("fog-hint")).toHaveText("Needs direction: set it your way, then clear the mark w");
+  await expect(detail(page).getByTestId("fog-hint").getByRole("button")).toHaveCount(0);
   await more(page).click();
-  await expect(menu(page).getByRole("menuitem")).toHaveText(["Hold Cardh", "Clear Needs wayfinderw", "Open on GitHubo"]);
-  await expect(menu(page).getByRole("menuitemradio")).toHaveCount(0); // no Next step while it needs wayfinder
+  await expect(menu(page).getByRole("menuitem")).toHaveText(["Hold Cardh", "Clear Needs directionw", "Open on GitHubo"]);
+  await expect(menu(page).getByRole("menuitemradio")).toHaveCount(0); // no Next step while it needs direction
   await page.keyboard.press("Escape");
   await page.keyboard.press("w");
   await expect(detail(page).getByTestId("fog-hint")).toHaveCount(0);

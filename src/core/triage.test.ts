@@ -104,7 +104,7 @@ describe("priority (read only)", () => {
   });
 });
 
-describe("fog (needs wayfinder)", () => {
+describe("fog (needs direction)", () => {
   const fog = () => card(116);
   it("derives from the label: stays in Inbox, no Next step", () => {
     expect(fog()).toMatchObject({ fog: true, phase: "Inbox", nextStep: null });
@@ -123,7 +123,7 @@ describe("fog (needs wayfinder)", () => {
     expect(triageLabels({ kind: "next", step: "specify" }, fog(), cfg)).toEqual({ add: ["needs-spec"], remove: ["inbox", "needs-direction"] });
   });
   it("cannot be handed to an agent", () => {
-    expect(skipReason({ kind: "hand" }, fog())).toBe("needs wayfinder");
+    expect(skipReason({ kind: "hand" }, fog())).toBe("needs direction");
   });
   it("relabel shows the chip at once", () => {
     expect(relabel(card(101), { add: ["needs-direction"], remove: [] }, cfg)).toMatchObject({ fog: true, nextStep: null, phase: "Inbox" });
@@ -281,7 +281,7 @@ describe("planMove", () => {
   });
   it("skips fog Cards and Cards in agent-owned Phases, with the reason", () => {
     const plan = planMove([card(116), card(106), card(101)], "Backlog", cfg);
-    expect(plan.skipped.map((s) => [s.card.number, s.reason])).toEqual([[116, "needs wayfinder"], [106, "Build"]]);
+    expect(plan.skipped.map((s) => [s.card.number, s.reason])).toEqual([[116, "needs direction"], [106, "Build"]]);
     expect(plan.steps.map((s) => s.card.number)).toEqual([101]);
   });
   it("skips closed and Done Cards", () => {

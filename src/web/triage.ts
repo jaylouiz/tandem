@@ -22,7 +22,7 @@ export const TRIAGE_ENTRIES: TriageEntry[] = [
   { id: "next-build", short: "build", label: "Next step: build", key: "b", action: { kind: "next", step: "build" } },
   { id: "hold", short: "hold", label: "Hold Card / Release hold", key: "h", action: { kind: "hold" } },
   { id: "hand", short: "hand to agent", label: "Hand to agent", key: "a", action: { kind: "hand" } },
-  { id: "fog", short: "wayfinder", label: "Needs wayfinder / Clear", key: "w", action: { kind: "fog" } },
+  { id: "fog", short: "direction", label: "Needs direction / Clear", key: "w", action: { kind: "fog" } },
 ];
 
 export const entryForKey = (key: string) => TRIAGE_ENTRIES.find((e) => e.key === key);
@@ -60,7 +60,7 @@ export function actionBlocked(action: TriageAction, targets: Card[], cfg: HoldCo
 export function outcomeOf(entry: TriageEntry, plan: Plan): string {
   const added = !!plan.steps[0]?.change.add.length;
   if (entry.action.kind === "hold") return added ? "Held" : "Released";
-  if (entry.action.kind === "fog") return added ? "Marked needs wayfinder" : "Cleared needs wayfinder";
+  if (entry.action.kind === "fog") return added ? "Marked needs direction" : "Cleared needs direction";
   return entry.label;
 }
 

@@ -1,4 +1,4 @@
-// What is rarely needed on a Card (#17): its Next step, hold, Needs wayfinder, the way to GitHub. Out of the way in one menu; each keeps
+// What is rarely needed on a Card (#17): its Next step, hold, Needs direction, the way to GitHub. Out of the way in one menu; each keeps
 // its key, which works with the menu closed (`keys.ts`) and, through `onKey`, with it open.
 import type { Card } from "../../../core/types.ts";
 import { keyOf } from "../../keys.ts";
@@ -68,7 +68,7 @@ export function MoreMenu({ card }: { card: Card }) {
       )}
       {open && card.phase === "Inbox" && (
         <MenuItem keys={entry("fog").key} onSelect={() => run("fog")} testId="more-fog">
-          {card.fog ? "Clear Needs wayfinder" : "Needs wayfinder"}
+          {card.fog ? "Clear Needs direction" : "Needs direction"}
         </MenuItem>
       )}
       <MenuLink href={card.url} keys={keyOf("open")}>
