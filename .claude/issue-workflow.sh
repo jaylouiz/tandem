@@ -14,10 +14,16 @@ WF_CHECKS_TSV="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/nu
 
 # cwd: the PR's worktree, after the base branch was merged in.
 # E2E output outside the worktree, per branch: a red gate's error-context.md (error, page snapshot) outlives the worktree's sweep after
-# the merge; load-only flakes were otherwise lost with it (#50)
+# the merge; load-only flakes were otherwise lost with it (#50). Playwright empties its output dir when a run starts, so the last red run
+# moves to `<dir>.prev` first (a prep rerun keeps it). No git common dir: Playwright's default `test-results`.
 wf_verify() {
   [ -d node_modules ] || npm ci --silent
-  local out; out="$(git rev-parse --path-format=absolute --git-common-dir)/agent-ledgers/e2e-out/$(git rev-parse --abbrev-ref HEAD | tr '/' '-')"
+  local common name out
+  common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || common=""
+  [ -n "$common" ] || { E2E_PORT="${PORT:-4399}" npm run verify; return; }
+  name="$(git symbolic-ref -q --short HEAD || echo "detached-$(git rev-parse --short HEAD)")"
+  out="$common/agent-ledgers/e2e-out/${name//\//__}"
+  if compgen -G "$out/*/error-context.md" >/dev/null; then rm -rf "$out.prev" && mv "$out" "$out.prev"; fi
   E2E_PORT="${PORT:-4399}" E2E_OUT="$out" npm run verify
 }
 

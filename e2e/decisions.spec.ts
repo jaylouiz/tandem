@@ -73,12 +73,9 @@ test("challenge from Decided on a Card that also waits: the digits stay the ask'
   page.on("request", (r) => r.method() === "POST" && r.url().endsWith("/challenge") && sent.push(r.postData() ?? ""));
   // the challenge is held on its way until the second ⌘↵ is in: "while it is written" is then a fact, not a race with a write that
   // may already be through (then ⌘↵ rightly sends the picked answer of the ask, #48). Registered before goto (profile, Verification)
-  let reached!: () => void;
-  const arrived = new Promise<void>((r) => (reached = r));
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/api/cards/acme/app/127/challenge", async (r) => {
-    reached();
     await held;
     await r.continue();
   });
@@ -93,7 +90,7 @@ test("challenge from Decided on a Card that also waits: the digits stay the ask'
   await panel.getByRole("button", { name: /Challenge D4/ }).click();
   await panel.locator("textarea").fill("Cap at 10 minutes");
   await page.keyboard.press("ControlOrMeta+Enter");
-  await arrived;
+  await expect.poll(() => sent.length, { message: "the first ⌘↵ sends the challenge" }).toBe(1);
   await page.keyboard.press("ControlOrMeta+Enter"); // a second one while it is written sends nothing: not the challenge again, not the ask
   release();
   await expect(toast(page, "Feedback given")).toBeVisible();
