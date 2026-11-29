@@ -76,6 +76,14 @@ _Avoid_: coordinator state, session
 A Card the developer parked with the hold label (Hold Card in the Card's More menu, key `h`; Release hold takes it back). No stage starts on it and its pull request is not merged, as agent-workflow reads the label `on-hold` (its `docs/contract.md`, "Labels"); Hand to agent is not offered for it. Not the same as **Hold merge**, the verdict on a PR approval that keeps the PR open. The toast says "Held" or "Released".
 _Avoid_: pause, freeze, a bare "Hold" on a control (it names both)
 
+**Merge held**:
+The chip of a Card whose pull request merge is held by one of the workflow's merge labels (`on-hold-after-spec`, `do-not-merge`; **Hold merge** on a PR approval adds `do-not-merge`). Only the merge waits: stages still start, unlike **On hold**, and a Card On hold shows only On hold (#41).
+_Avoid_: On hold, a bare "Held"
+
+**Needs direction**:
+The fog mark of a Card (label `needs-direction`, key `w` or the More menu; the same key clears it): its destination is unclear, so it has no Next step until the developer sets the direction their own way and clears the mark (an agent may set the mark, never the direction). Tandem names no tool for it (#40).
+_Avoid_: fog (in UI copy), wayfinder, blocked
+
 **Agent activity**:
 Which Cards in UX Design and Build an agent is working on, read from the coordination log: Working, Stuck (no movement for a while), Parked (waits on the developer), Queued (Feedback given, run not resumed), On hold.
 _Avoid_: progress, status, jobs
