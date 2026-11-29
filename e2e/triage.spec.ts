@@ -33,6 +33,9 @@ test("bulk: x marks Cards and one key triages them all", async ({ page }) => {
     await page.getByPlaceholder("Title").fill(title);
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("column-Inbox")).toContainText(title);
+    // the snapshot with the new Card can come before the write's answer, and Capture closes only on that answer: a `c` pressed
+    // while it is still open is the dialog's and opens nothing (#50)
+    await expect(page.getByPlaceholder("Title")).toHaveCount(0);
   }
   await page.getByTestId("column-Inbox").locator(".card", { hasText: "Bulk A" }).click();
   await page.keyboard.press("x"); // x marks the open Card; a plain click on another Card would clear the marks

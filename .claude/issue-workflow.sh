@@ -13,7 +13,13 @@ WF_PHASE_LABELS=off                   # the GitHub issue status carries the phas
 WF_CHECKS_TSV="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/agent-ledgers/checks.tsv"
 
 # cwd: the PR's worktree, after the base branch was merged in.
-wf_verify() { [ -d node_modules ] || npm ci --silent; E2E_PORT="${PORT:-4399}" npm run verify; }
+# E2E output outside the worktree, per branch: a red gate's error-context.md (error, page snapshot) outlives the worktree's sweep after
+# the merge; load-only flakes were otherwise lost with it (#50)
+wf_verify() {
+  [ -d node_modules ] || npm ci --silent
+  local out; out="$(git rev-parse --path-format=absolute --git-common-dir)/agent-ledgers/e2e-out/$(git rev-parse --abbrev-ref HEAD | tr '/' '-')"
+  E2E_PORT="${PORT:-4399}" E2E_OUT="$out" npm run verify
+}
 
 # cwd: the PR's worktree, on every prep. merge-pr.sh prep verifies only a head it changed (behind or unpushed); a lead's own run is scoped,
 # so the full gate runs here unless prep just verified this head (its prep-expect file names the pushed sha; retro W24).
