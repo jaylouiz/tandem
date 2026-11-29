@@ -13,7 +13,20 @@ WF_PHASE_LABELS=off                   # the GitHub issue status carries the phas
 WF_CHECKS_TSV="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/agent-ledgers/checks.tsv"
 
 # cwd: the PR's worktree, after the base branch was merged in.
-wf_verify() { [ -d node_modules ] || npm ci --silent; E2E_PORT="${PORT:-4399}" npm run verify; }
+# E2E output outside the worktree, per branch: a red gate's error-context.md (error, page snapshot) outlives the worktree's sweep after
+# the merge; load-only flakes were otherwise lost with it (#50). Playwright empties its output dir when a run starts, so the last red run
+# moves to `<dir>~prev` first (a prep rerun keeps it). `~` is never in a branch name (git check-ref-format): `/` -> `~`, `~prev` and
+# `~detached` cannot collide with another branch's dir.
+wf_verify() {
+  [ -d node_modules ] || npm ci --silent
+  local name out
+  name="$(git symbolic-ref -q --short HEAD || echo "~detached")"
+  out="$(git rev-parse --path-format=absolute --git-common-dir)/agent-ledgers/e2e-out/${name//\//~}"
+  if compgen -G "$out/*/error-context.md" >/dev/null; then
+    { rm -rf "$out~prev" && mv "$out" "$out~prev"; } || { echo "wf_verify: could not keep the last red E2E run in $out~prev" >&2; return 1; }
+  fi
+  E2E_PORT="${PORT:-4399}" E2E_OUT="$out" npm run verify
+}
 
 # cwd: the PR's worktree, on every prep. merge-pr.sh prep verifies only a head it changed (behind or unpushed); a lead's own run is scoped,
 # so the full gate runs here unless prep just verified this head (its prep-expect file names the pushed sha; retro W24).
