@@ -415,6 +415,7 @@ describe("buildOnce", () => {
     await expect(buildOnce(opts(), deps())).rejects.toThrow(/did not answer/);
     expect(w.loaded).toBe(false);
     expect(existsSync(P().state)).toBe(false);
+    expect(existsSync(P().plist)).toBe(false); // RunAtLoad + KeepAlive would crash-loop it from the next login on
   });
 
   it("leaves the running build as it was when the copy fails", async () => {

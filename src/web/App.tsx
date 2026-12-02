@@ -120,7 +120,11 @@ export function App() {
   const next = version?.instance === "next";
   useNotifications(everyCard, next); // the page tells the server it notifies, so it must cover every repo, not the filtered view
   useEffect(() => {
-    document.title = next ? "Tandem Next" : "Tandem";
+    // only Tandem Next renames the tab; the real one keeps its page's title (the static demo's is "Tandem · demo")
+    if (!next) return;
+    const before = document.title;
+    document.title = "Tandem Next";
+    return () => void (document.title = before);
   }, [next]);
   const progress = board ? syncProgress(board) : null;
   /** the Waiting split brings its own Card pane; every other view gets it as an aside */

@@ -402,8 +402,10 @@ export async function buildOnce(opts: NextOpts, d: NextDeps): Promise<BuildResul
       d.remove(p.app);
       d.rename(p.appPrev, p.app);
       await restart(d, state.build).catch((again: unknown) => d.log(`could not restart build ${state.build}: ${again instanceof Error ? again.message : String(again)}`));
-    } else if (await loaded(d)) {
-      await launchctl(d, "bootout").catch(() => ""); // no earlier build to go back to: no crash loop either
+    } else {
+      // No earlier build to go back to: no agent either, now or (RunAtLoad, KeepAlive) from the next login on
+      if (await loaded(d)) await launchctl(d, "bootout").catch(() => "");
+      d.remove(p.plist);
     }
     throw e;
   }

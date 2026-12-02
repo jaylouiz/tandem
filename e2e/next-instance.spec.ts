@@ -31,6 +31,18 @@ test("Tandem Next names itself with its build in the sidebar and the tab, and of
   await expect(page.getByRole("button", { name: "Enable notifications" })).toHaveCount(0);
 });
 
+test("the real Tandem keeps the page's own title, e.g. the static demo's", async ({ page }) => {
+  // the demo build ships "Tandem · demo" in its index.html; the app must not overwrite it
+  await page.route("**/", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/<title>[^<]*<\/title>/, "<title>Tandem · demo</title>") });
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("waiting")).toBeVisible();
+  await expect(page.locator(".brand")).toHaveText("Tandem");
+  await expect(page).toHaveTitle("Tandem · demo");
+});
+
 test("Tandem Next without a build number shows the name only", async ({ page }) => {
   await asNext(page, null);
   await page.goto("/");
