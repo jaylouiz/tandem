@@ -34,6 +34,18 @@ export function gitHead(root: string): Promise<string | null> {
   return new Promise((resolve) => execFile("git", ["-C", root, "rev-parse", "HEAD"], { timeout: 3000 }, (e, out) => resolve(e ? null : out.trim() || null)));
 }
 
+/** Which Tandem this is: the real one (null), or Tandem Next (`npm run next`, #52) with its build number. */
+export interface Instance {
+  instance: "next" | null;
+  build: number | null;
+}
+
+export function instanceFromEnv(env: NodeJS.ProcessEnv): Instance {
+  if (env.TANDEM_INSTANCE !== "next") return { instance: null, build: null };
+  const build = Number(env.TANDEM_NEXT_BUILD);
+  return { instance: "next", build: /^\d+$/.test(env.TANDEM_NEXT_BUILD ?? "") && build > 0 ? build : null };
+}
+
 export function evaluate(running: string | null, built: string | null, head: string | null): VersionStatus {
   const reason = !running || !built ? null : built !== running ? "restart" : head && head !== built ? "build" : null;
   return { running, built, head, pending: reason !== null, reason };

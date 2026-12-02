@@ -17,6 +17,7 @@ import { NavIcon, clock, shortRepo } from "./components/bits.tsx";
 import { InfoPopover } from "./ui/Tooltip.tsx";
 import { handleKey, keyCtxRef, keyOf, type KeyCtx } from "./keys.ts";
 import { useNoticeToasts } from "./notices.ts";
+import { useVersion } from "./version.ts";
 import { useScrollMemory } from "./scroll.ts";
 import { blockerCount, groupsOf, openCard, reconnect, syncProgress, useAllCards, useCards, useLaneView, useStore, type LaneView, type View } from "./store.ts";
 import { ToastRegion } from "./ui/Toast.tsx";
@@ -45,12 +46,13 @@ function useKeyboard(ctx: KeyCtx) {
   }, [ctx]);
 }
 
-/** Desktop notification when something new waits on the developer (brief job 12). */
-function useNotifications(cards: Card[]) {
+/** Desktop notification when something new waits on the developer (brief job 12). `silent`: Tandem Next, whose
+ * real twin already notifies every event (#52). */
+function useNotifications(cards: Card[], silent: boolean) {
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     const now = new Set(cards.map(waitingId).filter((id): id is string => id !== null));
-    if (known.current && "Notification" in window && Notification.permission === "granted") {
+    if (known.current && !silent && "Notification" in window && Notification.permission === "granted") {
       for (const id of now) {
         if (known.current.has(id)) continue;
         const card = cards.find((c) => id.startsWith(`${c.key}:`));
@@ -64,34 +66,13 @@ function useNotifications(cards: Card[]) {
       }
     }
     if (cards.length) known.current = now;
-  }, [cards]);
-}
-
-interface VersionInfo {
-  pending: boolean;
-  reason: "restart" | "build" | null;
+  }, [cards, silent]);
 }
 
 const UPDATE_TEXT = {
   restart: "A newer build is on disk. Restart Tandem (tandem update restarts the launch agent) to run it.",
   build: "This checkout has new commits that are not built yet. Run tandem update (git pull, npm run build, restart).",
 };
-
-/** Polls the server's build stamp against the checkout; the chip shows only while an update is pending. */
-function useVersion() {
-  const [v, setV] = useState<VersionInfo | null>(null);
-  useEffect(() => {
-    const load = () =>
-      fetch("/api/version")
-        .then((r) => r.json() as Promise<VersionInfo>)
-        .then(setV)
-        .catch(() => {});
-    void load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return v;
-}
 
 /** At 2+ marked Cards the Card pane steps aside but keeps its width, so no Card on the Board changes size (#29). */
 function MarkedPaneNote({ count }: { count: number }) {
@@ -135,8 +116,16 @@ export function App() {
   }, [keyCtx]);
   useKeyboard(keyCtx);
   useNoticeToasts();
-  useNotifications(everyCard); // the page tells the server it notifies, so it must cover every repo, not the filtered view
   const version = useVersion();
+  const next = version?.instance === "next";
+  useNotifications(everyCard, next); // the page tells the server it notifies, so it must cover every repo, not the filtered view
+  useEffect(() => {
+    // only Tandem Next renames the tab; the real one keeps its page's title (the static demo's is "Tandem · demo")
+    if (!next) return;
+    const before = document.title;
+    document.title = "Tandem Next";
+    return () => void (document.title = before);
+  }, [next]);
   const progress = board ? syncProgress(board) : null;
   /** the Waiting split brings its own Card pane; every other view gets it as an aside */
   const split = !!board && view === "waiting" && !progress?.empty && board.repos.length > 0;
@@ -161,7 +150,12 @@ export function App() {
             <circle cx="12" cy="16" r="5" fill="white" />
             <circle cx="20" cy="16" r="5" fill="none" stroke="white" strokeWidth="2.5" />
           </svg>
-          Tandem
+          {next ? "Tandem Next" : "Tandem"}
+          {next && version.build != null && (
+            <span className="chip" data-testid="next-build">
+              Build {version.build}
+            </span>
+          )}
         </div>
         {nav.map(([v, label, count, all]) => (
           <button key={v} className="nav-item" aria-current={view === v ? "page" : undefined} onClick={() => setView(v)}>
@@ -190,7 +184,7 @@ export function App() {
               Syncing · {progress.done} of {progress.total} repos
             </div>
           )}
-          {"Notification" in window && Notification.permission === "default" && (
+          {!next && "Notification" in window && Notification.permission === "default" && (
             <div>
               <button
                 className="btn ghost"

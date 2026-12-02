@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { evaluate, repoRoot, VersionCheck } from "./version.ts";
+import { evaluate, instanceFromEnv, repoRoot, VersionCheck } from "./version.ts";
 
 function checkout(commit: string | null) {
   const root = mkdtempSync(join(tmpdir(), "tandem-ver-"));
@@ -40,5 +40,14 @@ describe("version check", () => {
 
   it("finds the checkout root from source and from the build", () => {
     expect(repoRoot()).toMatch(/\S/);
+  });
+});
+
+describe("instanceFromEnv (#52)", () => {
+  it("is the real Tandem unless TANDEM_INSTANCE is next; a build that is not a positive integer reads as null", () => {
+    expect(instanceFromEnv({})).toEqual({ instance: null, build: null });
+    expect(instanceFromEnv({ TANDEM_INSTANCE: "prod", TANDEM_NEXT_BUILD: "3" })).toEqual({ instance: null, build: null });
+    expect(instanceFromEnv({ TANDEM_INSTANCE: "next", TANDEM_NEXT_BUILD: "12" })).toEqual({ instance: "next", build: 12 });
+    for (const b of [undefined, "", "x", "1.5", "-2", "0"]) expect(instanceFromEnv({ TANDEM_INSTANCE: "next", TANDEM_NEXT_BUILD: b })).toEqual({ instance: "next", build: null });
   });
 });

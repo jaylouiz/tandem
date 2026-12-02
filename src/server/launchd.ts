@@ -38,32 +38,47 @@ export const mainJs = (root: string) => join(root, "dist", "server", "server", "
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function renderPlist(c: Pick<Ctx, "home" | "node" | "root" | "path" | "port">): string {
-  const env = { PATH: c.path, TANDEM_PORT: c.port };
+export interface AgentSpec {
+  label: string;
+  /** absolute node binary */
+  node: string;
+  /** the server entry point */
+  main: string;
+  workdir: string;
+  env: Record<string, string>;
+  log: string;
+}
+
+/** A launchd user agent that runs the built server at load and keeps it alive (Tandem, and Tandem Next: `next.ts`). */
+export function renderAgentPlist(a: AgentSpec): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>${LABEL}</string>
+  <key>Label</key><string>${esc(a.label)}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${esc(c.node)}</string>
-    <string>${esc(mainJs(c.root))}</string>
+    <string>${esc(a.node)}</string>
+    <string>${esc(a.main)}</string>
   </array>
-  <key>WorkingDirectory</key><string>${esc(c.root)}</string>
+  <key>WorkingDirectory</key><string>${esc(a.workdir)}</string>
   <key>EnvironmentVariables</key>
   <dict>
-${Object.entries(env)
-  .map(([k, v]) => `    <key>${k}</key><string>${esc(v)}</string>`)
+${Object.entries(a.env)
+  .map(([k, v]) => `    <key>${esc(k)}</key><string>${esc(v)}</string>`)
   .join("\n")}
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>${esc(logPath(c.home))}</string>
-  <key>StandardErrorPath</key><string>${esc(logPath(c.home))}</string>
+  <key>StandardOutPath</key><string>${esc(a.log)}</string>
+  <key>StandardErrorPath</key><string>${esc(a.log)}</string>
 </dict>
 </plist>
 `;
+}
+
+export function renderPlist(c: Pick<Ctx, "home" | "node" | "root" | "path" | "port">): string {
+  return renderAgentPlist({ label: LABEL, node: c.node, main: mainJs(c.root), workdir: c.root, env: { PATH: c.path, TANDEM_PORT: c.port }, log: logPath(c.home) });
 }
 
 /** Real runner; under --dry-run commands that change something are printed instead of run. */

@@ -13,7 +13,7 @@ import type { PageClients } from "./notifier.ts";
 import type { PushEvent, Pusher, PushResult } from "./push.ts";
 import type { Source } from "./source.ts";
 import type { Store } from "./store.ts";
-import type { VersionCheck } from "./version.ts";
+import type { Instance, VersionCheck } from "./version.ts";
 
 export interface Deps {
   board: Board;
@@ -23,13 +23,15 @@ export interface Deps {
   /** counts pages that raise their own notifications, so the server notifier stays silent for them */
   pages?: PageClients;
   version?: VersionCheck;
+  /** Tandem Next names itself in `/api/version` (#52) */
+  instance?: Instance;
   /** Fixture mode only: puts the demo data and every local state back to boot state. Without it the reset route does not exist. */
   reset?: () => Promise<void>;
   /** Host and Origin values that address this server (localAccess); everything else is refused */
   access: Access;
 }
 
-export function createApp({ board, source, store, pusher, pages, version, reset, access }: Deps) {
+export function createApp({ board, source, store, pusher, pages, version, instance = { instance: null, build: null }, reset, access }: Deps) {
   const app = new Hono();
 
   app.onError((e, c) => c.json({ error: e.message }, 500));
@@ -64,7 +66,7 @@ export function createApp({ board, source, store, pusher, pages, version, reset,
     }),
   );
 
-  app.get("/api/version", async (c) => c.json(version ? await version.status() : { running: null, built: null, head: null, pending: false, reason: null }));
+  app.get("/api/version", async (c) => c.json({ ...(version ? await version.status() : { running: null, built: null, head: null, pending: false, reason: null }), ...instance }));
 
   app.post("/api/refresh", async (c) => {
     await board.refreshAll(true);

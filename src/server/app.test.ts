@@ -359,6 +359,12 @@ describe("launch", () => {
     expect(await (await get("/api/version")).json()).toMatchObject({ pending: false });
   });
 
+  it("names Tandem Next and its build in the version status, nothing for the real Tandem (#52)", async () => {
+    expect(await (await get("/api/version")).json()).toMatchObject({ instance: null, build: null });
+    const next = createApp({ board, source, store, pusher, instance: { instance: "next", build: 7 }, access });
+    expect(await (await next.request("/api/version", { headers: HOST })).json()).toMatchObject({ pending: false, instance: "next", build: 7 });
+  });
+
   it("starts from the cache with an incremental refresh, not a forced full fetch", async () => {
     const home = mkdtempSync(join(tmpdir(), "tandem-cold-"));
     process.env.TANDEM_HOME = home;
