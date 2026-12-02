@@ -10,6 +10,7 @@ Issue and PR numbers `#n` up to 70 in code, docs and commit history refer to the
 - ports: `TANDEM_PORT` (API, default 4317), `TANDEM_WEB_PORT` (Vite, default 5317, proxies `/api`). Vite listens on `localhost`, not `127.0.0.1`
 - `npm run verify`: typecheck + vitest + build + Playwright E2E (`E2E_PORT`, `E2E_OUT` for the output dir). E2E specs import `test` from `e2e/fixtures.ts`: it resets the fixture server (`POST /api/fixture/reset`, fixture mode only) before every test
 - `npm run build:demo`: the static demo in `dist/demo` (web app plus the real API over demo data, in the page; `src/demo/`, `vite.demo.config.ts`). For preview deploys; `tsconfig.demo.json` typechecks it
+- `npm run next`: build Tandem Next from `origin/next` and run it as the launchd agent `dev.tandem.next` on 4318 with `TANDEM_HOME=~/.tandem-next` (`--dry-run`, `--foreground`, `--ref <ref>`, `--stop`; cache `~/Library/Caches/tandem-next`; `src/server/next.ts`). Never touches the real agent, `~/.tandem` or the calling checkout's tree
 - `npm run build && npm start` (or `bin/tandem.js`): the built app on one port. `bin/tandem.js install|uninstall|status|update` manage the launchd agent (`--dry-run`; never install for real in tests: temp `HOME`)
 
 ## Layout

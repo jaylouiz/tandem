@@ -12,7 +12,7 @@ import { GitHubSource } from "./github.ts";
 import { macSend, Notifier, PageClients } from "./notifier.ts";
 import { FakePusher, OrcaPusher } from "./push.ts";
 import { Store } from "./store.ts";
-import { VersionCheck } from "./version.ts";
+import { instanceFromEnv, VersionCheck } from "./version.ts";
 import { serveWeb } from "./web.ts";
 
 const fixture = process.env.TANDEM_SOURCE === "fixture";
@@ -33,7 +33,7 @@ const reset =
   fixture && source instanceof FixtureSource && pusher instanceof FakePusher
     ? fixtureReset({ source, store, pusher, board, defaults })
     : undefined;
-const app = createApp({ board, source, store, pusher, pages, version, reset, access: localAccess(port, devWebPort) });
+const app = createApp({ board, source, store, pusher, pages, version, instance: instanceFromEnv(process.env), reset, access: localAccess(port, devWebPort) });
 
 // Desktop notifications when no page raises them (never for demo data, or with TANDEM_NOTIFY=0).
 if (!fixture && process.env.TANDEM_NOTIFY !== "0" && process.platform === "darwin") {

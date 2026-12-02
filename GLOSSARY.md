@@ -8,6 +8,10 @@ A personal kanban board over GitHub issues where one developer steers agentic co
 The product: one developer and their coding agents working the same GitHub issues, with the board as the human's seat.
 _Avoid_: the tracker, the dashboard
 
+**Tandem Next**:
+The sprint test build: a second Tandem built from the integration branch `next` by `npm run next`, running beside the real Tandem on port 4318 with its own home, on real GitHub. It names itself "Tandem Next · Build N" and sends no notifications (#52).
+_Avoid_: staging, beta, preview (a preview is the static demo deploy)
+
 **Board**:
 The kanban view of issues across the developer's repos, with one column per Phase.
 _Avoid_: project, kanban

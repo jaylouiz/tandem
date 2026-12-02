@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, reconnect, write } from "../store.ts";
 import { currentTheme, setTheme, type Theme } from "../theme.ts";
+import { useVersion } from "../version.ts";
 
 interface Repos {
   selected: string[];
@@ -56,6 +57,8 @@ function Appearance() {
 
 function Notifications() {
   const [perm, setPerm] = useState<Perm>(permission);
+  // Tandem Next stays silent: the real Tandem polls the same repos and already notifies (#52)
+  const next = useVersion()?.instance === "next";
   const enable = () =>
     void Notification.requestPermission().then((p) => {
       setPerm(p);
@@ -67,18 +70,20 @@ function Notifications() {
         Notifications
       </h2>
       <p className="muted" style={{ margin: "0 0 8px" }}>
-        A desktop notification when something new waits on you.
+        {next ? "Tandem Next sends no notifications: the real Tandem already sends them." : "A desktop notification when something new waits on you."}
       </p>
-      <div className="actions">
-        <span data-testid="notifications-state">
-          {perm === "granted" ? "On" : perm === "denied" ? "Off: blocked in the browser settings" : perm === "default" ? "Off" : "Not available in this browser"}
-        </span>
-        {perm === "default" && (
-          <button className="btn" onClick={enable}>
-            Enable notifications
-          </button>
-        )}
-      </div>
+      {!next && (
+        <div className="actions">
+          <span data-testid="notifications-state">
+            {perm === "granted" ? "On" : perm === "denied" ? "Off: blocked in the browser settings" : perm === "default" ? "Off" : "Not available in this browser"}
+          </span>
+          {perm === "default" && (
+            <button className="btn" onClick={enable}>
+              Enable notifications
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
