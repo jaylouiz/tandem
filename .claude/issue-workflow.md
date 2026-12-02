@@ -101,6 +101,18 @@ none
 - explicitly two-way: internal structure, client state shape, API routes, test layout
 - digest cap: 2h
 
+## Sprint
+
+User decision 2026-12-02: `WF_SPRINT=on`; Tandem Next runs on real GitHub. Loop: `~/.claude/agent-workflow/reference/sprint.md`.
+- integration branch: `next`, never deployed; created from `main` at each sprint start
+- light checks: `npm run check:selectors`, `npm run check:e2e-reset`, `npm run typecheck`, `npm run test`, `npm run build`, one smoke E2E (`E2E_PORT=<port> npm run e2e -- e2e/launch.spec.ts e2e/board.spec.ts`) plus the specs the change touches; tandem has no hooks or CI, so the sprint worker runs them and lists them in the PR
+- deferred: the full `npm run verify` (whole E2E suite), screenshots desktop + mobile, the design gate ("Design quality"), the review
+- test build: **Tandem Next**, a second instance from `origin/next` in a worktree of its own, own `TANDEM_HOME`, port 4318, on real GitHub (writes as the user); the command does not exist yet: #52 (until it is merged, no tandem run sprints)
+- hardening checklist, beyond full Verification:
+  - a change to what Tandem writes to GitHub (`src/core/contract.ts`, `card.ts`): the exact-text unit test and `parseMarker` returning null for it ("Verification"); the contract fixtures match the agent-workflow revision in `PIN.json`
+  - a change to `~/.tandem/state.json`: the real instance still reads an old file (backward-compatible read, unit test); Tandem Next's `TANDEM_HOME` is disposable
+  - a sprint bug that wrote to a real issue: named in the hardening PR with the issue link
+
 ## Orchestration
 
 - runner: Orca; max workers: 3
