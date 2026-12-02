@@ -9,6 +9,7 @@ let root: string;
 let calls: string[];
 let isLoaded: boolean;
 let out: string[];
+let slept: number[];
 
 function ctx(over: Partial<Ctx> = {}, fail: string[] = []): Ctx {
   const run: Run = async (cmd, args) => {
@@ -20,7 +21,7 @@ function ctx(over: Partial<Ctx> = {}, fail: string[] = []): Ctx {
     if (line.startsWith("git status")) return { code: 0, stdout: "" };
     return { code: fail.some((f) => line.startsWith(f)) ? 1 : 0, stdout: "" };
   };
-  return { home, uid: 501, node: "/opt/node/bin/node", root, path: "/opt/homebrew/bin:/usr/bin", port: "4317", dryRun: false, run, log: (l) => out.push(l), ...over };
+  return { home, uid: 501, node: "/opt/node/bin/node", root, path: "/opt/homebrew/bin:/usr/bin", port: "4317", dryRun: false, run, log: (l) => out.push(l), sleep: async (ms) => void slept.push(ms), ...over };
 }
 
 beforeEach(() => {
@@ -31,6 +32,7 @@ beforeEach(() => {
   writeFileSync(join(root, "package-lock.json"), "{}");
   calls = [];
   out = [];
+  slept = [];
   isLoaded = false;
 });
 
@@ -45,6 +47,61 @@ describe("renderPlist", () => {
     expect(p).toMatch(/<key>RunAtLoad<\/key><true\/>/);
     expect(p).toMatch(/<key>KeepAlive<\/key><true\/>/);
     expect(p).toContain(join(home, ".tandem", "server.log"));
+  });
+});
+
+describe("install: launchd teardown race (#54)", () => {
+  /** an installed agent whose plist is stale, so install bootouts and re-bootstraps */
+  async function stale() {
+    await install(ctx());
+    calls.length = 0;
+    return ctx({ port: "4400" });
+  }
+
+  it("retries a bootstrap that fails right after bootout (exit 5) and succeeds", async () => {
+    const c = await stale();
+    let bootstraps = 0;
+    const inner = c.run;
+    c.run = async (cmd, args, o) => {
+      const r = await inner(cmd, args, o);
+      return args[0] === "bootstrap" && ++bootstraps <= 2 ? { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error\n" } : r;
+    };
+    await install(c);
+    expect(bootstraps).toBe(3);
+    expect(slept).toEqual([1000, 1000]);
+    expect(out.at(-1)).toMatch(/^Installed /);
+  });
+
+  it("waits until launchd reports the service gone before the first bootstrap", async () => {
+    const c = await stale();
+    let lingering = 3;
+    const inner = c.run;
+    c.run = async (cmd, args, o) => {
+      if (args[0] === "print" && calls.some((l) => l.startsWith("launchctl bootout")) && lingering > 0) {
+        calls.push("launchctl print");
+        lingering--;
+        return { code: 0, stdout: "" };
+      }
+      return inner(cmd, args, o);
+    };
+    await install(c);
+    expect(slept.slice(0, 3)).toEqual([250, 250, 250]);
+    const firstBootstrap = calls.findIndex((l) => l.startsWith("launchctl bootstrap"));
+    expect(calls.slice(0, firstBootstrap).filter((l) => l.startsWith("launchctl print"))).toHaveLength(5) // before bootout, 3 still loaded, 1 gone;
+  });
+
+  it("gives up after a bounded number of tries with the unchanged error", async () => {
+    const c = await stale();
+    const inner = c.run;
+    let bootstraps = 0;
+    c.run = async (cmd, args, o) => (args[0] === "bootstrap" ? (bootstraps++, { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error\n" }) : inner(cmd, args, o));
+    await expect(install(c)).rejects.toThrow(/launchctl bootstrap failed \(exit 5: Bootstrap failed: 5: Input\/output error\)/);
+    expect(bootstraps).toBe(5);
+  });
+
+  it("does not wait or retry under --dry-run", async () => {
+    await install(ctx({ dryRun: true, run: makeRun(true, () => {}) }));
+    expect(slept).toEqual([]);
   });
 });
 

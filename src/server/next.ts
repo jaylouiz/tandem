@@ -13,7 +13,7 @@
 // - `worktree/` (detached worktree of this repository), `app/` (the release copy launchd runs), `builds/<N>.md`, `logs/`.
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { renderAgentPlist } from "./launchd.ts";
+import { bootstrapAfterBootout, renderAgentPlist } from "./launchd.ts";
 
 export const NEXT_LABEL = "dev.tandem.next";
 export const NEXT_PORT = "4318";
@@ -28,11 +28,6 @@ const NOTIFY_TITLES = 3;
 /** Bounded wait for the restarted server to answer with the new build. */
 const PROBE_POLLS = 40;
 const PROBE_POLL_MS = 500;
-/** launchd's teardown after a bootout, and bootstrap attempts while it lingers */
-const TEARDOWN_POLLS = 40;
-const TEARDOWN_POLL_MS = 250;
-const BOOTSTRAP_TRIES = 5;
-const BOOTSTRAP_RETRY_MS = 1000;
 
 export class NextError extends Error {
   constructor(message: string) {
@@ -285,20 +280,9 @@ async function restart(d: NextDeps, build: number) {
   d.mkdir(join(d.home, "Library", "LaunchAgents"));
   d.mkdir(p.tandemHome);
   d.write(p.plist, renderNextPlist(d, build));
-  if (await loaded(d)) {
-    await launchctl(d, "bootout");
-    // launchd tears the service down after bootout returns; a bootstrap before that fails with exit 5
-    for (let poll = 0; poll < TEARDOWN_POLLS && (await loaded(d)); poll++) await d.sleep(TEARDOWN_POLL_MS);
-  }
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await launchctl(d, "bootstrap");
-      break;
-    } catch (e) {
-      if (attempt >= BOOTSTRAP_TRIES) throw e;
-      await d.sleep(BOOTSTRAP_RETRY_MS);
-    }
-  }
+  const bootedOut = await loaded(d);
+  if (bootedOut) await launchctl(d, "bootout");
+  await bootstrapAfterBootout({ bootedOut, isLoaded: () => loaded(d), bootstrap: () => launchctl(d, "bootstrap").then(() => undefined), sleep: (ms) => d.sleep(ms) });
   for (let poll = 0; poll < PROBE_POLLS; poll++) {
     if ((await d.probe(NEXT_PORT))?.build === build) return;
     await d.sleep(PROBE_POLL_MS);
