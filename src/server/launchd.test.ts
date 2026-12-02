@@ -87,7 +87,7 @@ describe("install: launchd teardown race (#54)", () => {
     await install(c);
     expect(slept.slice(0, 3)).toEqual([250, 250, 250]);
     const firstBootstrap = calls.findIndex((l) => l.startsWith("launchctl bootstrap"));
-    expect(calls.slice(0, firstBootstrap).filter((l) => l.startsWith("launchctl print"))).toHaveLength(5) // before bootout, 3 still loaded, 1 gone;
+    expect(calls.slice(0, firstBootstrap).filter((l) => l.startsWith("launchctl print"))).toHaveLength(5); // before bootout, 3 still loaded, 1 gone
   });
 
   it("gives up after a bounded number of tries with the unchanged error", async () => {
