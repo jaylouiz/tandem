@@ -30,6 +30,32 @@ export interface Ctx {
   dryRun: boolean;
   run: Run;
   log: (line: string) => void;
+  /** waits between launchd polls and bootstrap retries; tests pass a no-op */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** launchd's teardown after a bootout, and bootstrap attempts while it lingers */
+const TEARDOWN_POLLS = 40;
+const TEARDOWN_POLL_MS = 250;
+const BOOTSTRAP_TRIES = 5;
+const BOOTSTRAP_RETRY_MS = 1000;
+const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * (Re)load an agent: launchd tears the service down after a bootout returns, and a bootstrap before that fails
+ * with exit 5. When `bootedOut`, waits (bounded) until `isLoaded` is false, then retries `bootstrap` (it throws on failure)
+ * a few times; the last error is thrown. Shared by `install` and `next.ts`.
+ */
+export async function bootstrapAfterBootout(o: { bootedOut: boolean; isLoaded: () => Promise<boolean>; bootstrap: () => Promise<void>; sleep: (ms: number) => Promise<void> }): Promise<void> {
+  for (let poll = 0; o.bootedOut && poll < TEARDOWN_POLLS && (await o.isLoaded()); poll++) await o.sleep(TEARDOWN_POLL_MS);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await o.bootstrap();
+    } catch (e) {
+      if (attempt >= BOOTSTRAP_TRIES) throw e;
+      await o.sleep(BOOTSTRAP_RETRY_MS);
+    }
+  }
 }
 
 export const plistPath = (home: string) => join(home, "Library", "LaunchAgents", `${LABEL}.plist`);
@@ -108,9 +134,18 @@ export async function install(c: Ctx) {
     writeFileSync(file, plist);
   }
   if (same && !c.dryRun && (await loaded(c))) return c.log("Tandem is already installed and running.");
-  if (await loaded(c)) await c.run("launchctl", ["bootout", `${domain(c)}/${LABEL}`], { mutates: true });
-  const r = await c.run("launchctl", ["bootstrap", domain(c), file], { mutates: true });
-  if (r.code !== 0) throw new Error(`launchctl bootstrap failed (exit ${r.code}${why(r)}); see \`launchctl print ${domain(c)}/${LABEL}\``);
+  const wasLoaded = await loaded(c);
+  if (wasLoaded) await c.run("launchctl", ["bootout", `${domain(c)}/${LABEL}`], { mutates: true });
+  await bootstrapAfterBootout({
+    // a dry run changed nothing: there is no teardown to wait for
+    bootedOut: wasLoaded && !c.dryRun,
+    isLoaded: () => loaded(c),
+    bootstrap: async () => {
+      const r = await c.run("launchctl", ["bootstrap", domain(c), file], { mutates: true });
+      if (r.code !== 0) throw new Error(`launchctl bootstrap failed (exit ${r.code}${why(r)}); see \`launchctl print ${domain(c)}/${LABEL}\``);
+    },
+    sleep: c.sleep ?? realSleep,
+  });
   c.log(`Installed ${file}. Tandem starts at login on http://127.0.0.1:${c.port}; log: ${logPath(c.home)}`);
 }
 
