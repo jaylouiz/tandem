@@ -28,6 +28,11 @@ const NOTIFY_TITLES = 3;
 /** Bounded wait for the restarted server to answer with the new build. */
 const PROBE_POLLS = 40;
 const PROBE_POLL_MS = 500;
+/** launchd's teardown after a bootout, and bootstrap attempts while it lingers */
+const TEARDOWN_POLLS = 40;
+const TEARDOWN_POLL_MS = 250;
+const BOOTSTRAP_TRIES = 5;
+const BOOTSTRAP_RETRY_MS = 1000;
 
 export class NextError extends Error {
   constructor(message: string) {
@@ -110,6 +115,9 @@ export function parseState(text: string | null): NextState {
 export interface Pr {
   number: number;
   subject: string;
+  /** matched as `title (#N)`: a squash merge, or a direct commit naming its issue (Tandem's commit style); only a PR
+   * that `gh` finds counts */
+  squash: boolean;
 }
 
 /**
@@ -122,12 +130,13 @@ export function prsFromLog(log: string): Pr[] {
   for (const line of log.split("\n").reverse()) {
     const subject = line.split("\t").slice(1).join("\t").trim();
     if (!subject) continue;
-    const match = /^Merge pull request #(\d+)\b/.exec(subject) ?? /\(#(\d+)\)\s*$/.exec(subject);
+    const merge = /^Merge pull request #(\d+)\b/.exec(subject);
+    const match = merge ?? /\(#(\d+)\)\s*$/.exec(subject);
     if (!match) continue;
     const number = Number(match[1]);
     if (seen.has(number)) continue;
     seen.add(number);
-    prs.push({ number, subject });
+    prs.push({ number, subject, squash: !merge });
   }
   return prs;
 }
@@ -158,7 +167,7 @@ export function firstErrorLine(log: string): string {
   // Vite names the error on the line after "error during build:"
   const vite = lines.findIndex((l) => /^error during build:?$/i.test(l));
   if (vite >= 0 && lines[vite + 1]) return lines[vite + 1]!;
-  const hit = lines.find((l) => /\berror TS\d+:|^error(\[[A-Z0-9]+\])?:|^Error:|^ERROR\b|npm ERR!|^npm error\b|^fatal:|^\S*Error:/.test(l));
+  const hit = lines.find((l) => /\berror TS\d+:|^error(\[[A-Z0-9]+\])?:|^Error:|^ERROR\b|npm ERR!|^npm error\b|^fatal:|^\S*Error:|^Bootstrap failed:/.test(l));
   return hit ?? lines.at(-1) ?? "no output";
 }
 
@@ -255,7 +264,8 @@ async function isAncestor(git: (args: string[]) => Promise<string>, ancestor: st
   }
 }
 
-/** Title and Try lines per PR from `gh`; without `gh` (or for a PR it cannot read) the commit subject stands in. */
+/** Title and Try lines per PR from `gh`; for a merge commit gh cannot read, the subject stands in; a `(#N)` subject gh
+ * does not know as a PR is dropped (an issue number). */
 async function describePrs(prs: Pr[], d: NextDeps): Promise<DescribedPr[]> {
   const out: DescribedPr[] = [];
   for (const pr of prs) {
@@ -263,7 +273,7 @@ async function describePrs(prs: Pr[], d: NextDeps): Promise<DescribedPr[]> {
       const raw = JSON.parse(await d.run("gh", ["pr", "view", String(pr.number), "--json", "title,body"], { cwd: d.repo, env: d.env })) as { title?: string; body?: string };
       out.push({ number: pr.number, title: raw.title || pr.subject, tries: tryLines(raw.body) });
     } catch {
-      out.push({ number: pr.number, title: pr.subject, tries: [] });
+      if (!pr.squash) out.push({ number: pr.number, title: pr.subject, tries: [] });
     }
   }
   return out;
@@ -275,8 +285,20 @@ async function restart(d: NextDeps, build: number) {
   d.mkdir(join(d.home, "Library", "LaunchAgents"));
   d.mkdir(p.tandemHome);
   d.write(p.plist, renderNextPlist(d, build));
-  if (await loaded(d)) await launchctl(d, "bootout");
-  await launchctl(d, "bootstrap");
+  if (await loaded(d)) {
+    await launchctl(d, "bootout");
+    // launchd tears the service down after bootout returns; a bootstrap before that fails with exit 5
+    for (let poll = 0; poll < TEARDOWN_POLLS && (await loaded(d)); poll++) await d.sleep(TEARDOWN_POLL_MS);
+  }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await launchctl(d, "bootstrap");
+      break;
+    } catch (e) {
+      if (attempt >= BOOTSTRAP_TRIES) throw e;
+      await d.sleep(BOOTSTRAP_RETRY_MS);
+    }
+  }
   for (let poll = 0; poll < PROBE_POLLS; poll++) {
     if ((await d.probe(NEXT_PORT))?.build === build) return;
     await d.sleep(PROBE_POLL_MS);

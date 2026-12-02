@@ -42,6 +42,11 @@ interface World {
   portTaken: boolean;
   /** the agent starts but never answers with its build */
   deaf: boolean;
+  /** launchd's async teardown: the agent still shows as loaded for this many looks after a bootout, and the next
+   * bootstraps fail with exit 5 */
+  lingers: number;
+  bootstrapFails: number;
+  lingering: number;
   head: string;
   log: string;
   lock: string;
@@ -68,12 +73,20 @@ function deps(over: Partial<NextDeps> = {}): NextDeps {
       w.calls.push(line);
       for (const [prefix, output] of Object.entries(w.fail)) if (line.startsWith(prefix)) return reject(output);
       if (cmd === "launchctl") {
-        if (args[0] === "print") return w.loaded ? "" : reject("Could not find service");
+        if (args[0] === "print") {
+          if (w.lingering > 0) return w.lingering--, "";
+          return w.loaded ? "" : reject("Could not find service");
+        }
         if (args[0] === "bootout") {
           w.loaded = false;
           w.serving = null;
+          w.lingering = w.lingers;
         }
         if (args[0] === "bootstrap") {
+          if (w.bootstrapFails > 0) {
+            w.bootstrapFails--;
+            return reject("Bootstrap failed: 5: Input/output error");
+          }
           w.loaded = true;
           w.serving = Number(/<key>TANDEM_NEXT_BUILD<\/key><string>(\d+)</.exec(readFileSync(p.plist, "utf8"))![1]);
         }
@@ -147,6 +160,9 @@ beforeEach(() => {
     serving: null,
     portTaken: false,
     deaf: false,
+    lingers: 0,
+    lingering: 0,
+    bootstrapFails: 0,
     head: SHA1,
     log: `${SHA1}\tMerge pull request #61 from juwues/feat/61-x\n${SHA1}\tchore: no pr\n${SHA1}\tfeat: squash (#60)\n`,
     lock: '{"lockfileVersion":3}',
@@ -185,6 +201,23 @@ describe("texts", () => {
     expect(prsFromLog(w.log).map((p) => p.number)).toEqual([60, 61]);
     expect(prsFromLog(`${SHA1}\tfix (#5)\n${SHA1}\tMerge pull request #5 from x`)).toHaveLength(1);
   });
+  it("counts a `(#n)` subject only when gh knows it as a PR: Tandem's commits end with their issue number", async () => {
+    w.log = `${SHA1}\tMerge pull request #61 from juwues/x\n${SHA1}\tfeat(next): a direct commit (#52)\n${SHA1}\tfeat: squash (#60)\n`;
+    const d = deps();
+    const run = d.run;
+    await buildOnce(opts({ dryRun: true }), {
+      ...d,
+      run: (cmd, args, o) => (cmd === "gh" && args[2] !== "60" ? Promise.reject(new Error("no pull requests found")) : run(cmd, args, o)),
+    });
+    // #52 is an issue: dropped; #60 is a squash-merged PR; #61 a merge commit, its subject standing in for the title
+    expect(w.logs.join("\n")).toContain("2 PR(s) since origin/main");
+    const r = await buildOnce(opts(), { ...d, run: (cmd, args, o) => (cmd === "gh" && args[2] !== "60" ? Promise.reject(new Error("no")) : run(cmd, args, o)) });
+    expect("prs" in r && r.prs.map((p) => [p.number, p.title])).toEqual([
+      [60, "PR 60 title"],
+      [61, "Merge pull request #61 from juwues/x"],
+    ]);
+  });
+
   it("reads the Try this lines without list markers, and only them", () => {
     expect(tryLines("Intro\n## Try this\n- open a Card\n2. press f\n\n## Deferred to hardening\n- e2e")).toEqual(["open a Card", "press f"]);
     expect(tryLines("## Summary\n- x")).toEqual([]);
@@ -287,7 +320,13 @@ describe("buildOnce", () => {
     expect(w.calls).toContain(`git log --first-parent --format=%H%x09%s ${SHA1}..${SHA2}`);
     expect(w.calls).toContain(`git checkout --detach --force ${SHA2}`);
     expect(w.calls.some((c) => c.startsWith("npm ci"))).toBe(false);
-    expect(launchctlCalls()).toEqual(["launchctl print gui/501/dev.tandem.next", "launchctl print gui/501/dev.tandem.next", "launchctl bootout gui/501/dev.tandem.next", `launchctl bootstrap gui/501 ${P().plist}`]);
+    expect(launchctlCalls()).toEqual([
+      "launchctl print gui/501/dev.tandem.next",
+      "launchctl print gui/501/dev.tandem.next",
+      "launchctl bootout gui/501/dev.tandem.next",
+      "launchctl print gui/501/dev.tandem.next",
+      `launchctl bootstrap gui/501 ${P().plist}`,
+    ]);
     expect(readFileSync(join(P().builds, "2.md"), "utf8")).toContain("1 PR since build 1");
     expect(readFileSync(P().seedTo, "utf8")).toBe('{"repos":["mine"]}'); // seeded once only
     expect(w.serving).toBe(2);
@@ -304,6 +343,26 @@ describe("buildOnce", () => {
     w.fail = { "npm ci": "npm error code E1" };
     await expect(buildOnce(opts(), deps())).rejects.toThrow();
     expect(existsSync(P().deps)).toBe(false); // a failed install leaves no stale hash
+  });
+
+  it("waits for launchd's teardown after a bootout and retries a bootstrap that fails meanwhile", async () => {
+    await buildOnce(opts(), deps());
+    w.head = SHA2;
+    w.lingers = 3;
+    w.bootstrapFails = 2;
+    w.calls = [];
+    expect(await buildOnce(opts(), deps())).toMatchObject({ build: 2 });
+    expect(launchctlCalls().filter((c) => c.startsWith("launchctl print"))).toHaveLength(2 + 3 + 1); // guard, restart, three lingering looks, the one that sees it gone
+    expect(launchctlCalls().filter((c) => c.startsWith("launchctl bootstrap"))).toHaveLength(3);
+    expect(w.serving).toBe(2);
+  });
+
+  it("gives up on a bootstrap that keeps failing, and says why", async () => {
+    await buildOnce(opts(), deps());
+    w.head = SHA2;
+    w.bootstrapFails = 99;
+    expect(await work(opts(), deps())).toBe("failed");
+    expect(w.logs).toContain("FAILED: Bootstrap failed: 5: Input/output error");
   });
 
   it("names only dev.tandem.next in every launchctl call, also on --stop", async () => {
